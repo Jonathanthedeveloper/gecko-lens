@@ -27,6 +27,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Scan', tabBarIcon: icon('scan', 'scan-outline') }} />
+      <Tabs.Screen name="radar" options={{ title: 'Radar', tabBarIcon: icon('radio', 'radio-outline') }} />
       <Tabs.Screen name="watchlist" options={{ title: 'Watchlist', tabBarIcon: icon('star', 'star-outline') }} />
       <Tabs.Screen name="profile" options={{ title: 'Wallet', tabBarIcon: icon('wallet', 'wallet-outline') }} />
     </Tabs>
