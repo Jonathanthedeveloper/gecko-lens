@@ -16,6 +16,8 @@ async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>): Prom
   const hit = cache.get(key)
   if (hit && hit.until > Date.now()) return hit.value as T
   const value = await fn()
+  // Never cache empty results: they are usually an upstream hiccup, not a real answer.
+  if (Array.isArray(value) && value.length === 0) return value
   cache.set(key, { until: Date.now() + ttlMs, value })
   if (cache.size > 500) cache.delete(cache.keys().next().value!)
   return value

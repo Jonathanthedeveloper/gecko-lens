@@ -159,7 +159,7 @@ export default function TokenScreen() {
               {pct(data.change24hPct)} 24h
             </Text>
           </View>
-          <Sparkline points={data.chart} />
+          <Sparkline points={data.chart} up={data.change24hPct != null ? data.change24hPct >= 0 : undefined} />
           <View className="flex-row flex-wrap">
             {stats.map(([k, v]) => (
               <View key={k} className="w-1/3 py-2">
