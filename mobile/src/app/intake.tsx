@@ -3,10 +3,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Button, Spinner } from 'heroui-native'
 import { useEffect } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { Screen } from '@/components/screen'
-import { TokenAvatar } from '@/components/token-avatar'
+import { Screen } from '@/components/layout/screen'
+import { TokenAvatar } from '@/components/ui/token-avatar'
 import { usd } from '@/lib/format'
-import { runIntake } from '@/lib/intake'
+import { runIntake } from '@/features/scan/intake'
 
 export default function IntakeScreen() {
   const router = useRouter()

@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { SeekerStatus, Verdict } from './types'
+import type { SeekerStatus } from '@/features/seeker/types'
+import type { Verdict } from '@/features/token/types'
 
 export interface SavedToken {
   mint: string

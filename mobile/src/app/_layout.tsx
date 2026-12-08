@@ -1,4 +1,4 @@
-import '../global.css'
+import '@/global.css'
 import 'react-native-reanimated'
 
 import { Stack } from 'expo-router'
@@ -6,8 +6,8 @@ import { ShareIntentProvider } from 'expo-share-intent'
 import { StatusBar } from 'expo-status-bar'
 import { HeroUINativeProvider } from 'heroui-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
-import { AppProviders } from '@/components/app-providers'
-import { ShareIntentHandler } from '@/components/share-intent-handler'
+import { AppProviders } from '@/components/providers/app-providers'
+import { ShareIntentHandler } from '@/features/scan/components/share-intent-handler'
 
 export default function RootLayout() {
   return (

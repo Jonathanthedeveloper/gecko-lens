@@ -5,13 +5,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Button, Card, Chip, Spinner, useThemeColor } from 'heroui-native'
 import { useState } from 'react'
 import { Linking, Pressable, Text, View } from 'react-native'
-import { Screen } from '@/components/screen'
-import { useSeekerWallet } from '@/components/seeker-wallet-provider'
-import { VerdictBadge } from '@/components/verdict-badge'
+import { Screen } from '@/components/layout/screen'
+import { useSeekerWallet } from '@/components/providers/seeker-wallet-provider'
+import { VerdictBadge } from '@/features/token/components/verdict-badge'
 import { api } from '@/lib/api'
 import { SOL_MINT } from '@/lib/config'
 import { walletErrorMessage } from '@/lib/wallet-errors'
-import type { ScanResult, Verdict } from '@/lib/types'
+import type { ScanResult, Verdict } from '@/features/token/types'
 
 const AMOUNTS = [0.01, 0.05, 0.1, 0.25]
 

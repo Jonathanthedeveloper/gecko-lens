@@ -5,11 +5,11 @@ import { useRouter } from 'expo-router'
 import { Button, Card, Input, useThemeColor } from 'heroui-native'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { Attribution } from '@/components/attribution'
-import { Screen } from '@/components/screen'
-import { TokenAvatar } from '@/components/token-avatar'
-import { VerdictBadge } from '@/components/verdict-badge'
-import { useRecent } from '@/lib/storage'
+import { Attribution } from '@/components/ui/attribution'
+import { Screen } from '@/components/layout/screen'
+import { TokenAvatar } from '@/components/ui/token-avatar'
+import { VerdictBadge } from '@/features/token/components/verdict-badge'
+import { useRecent } from '@/features/watchlist/storage'
 
 export default function ScanScreen() {
   const router = useRouter()

@@ -1,18 +1,7 @@
 import { extractTextFromImage, isSupported } from 'expo-text-extractor'
-import { api } from './api'
+import { api } from '@/lib/api'
 import { extractCandidates, normaliseOcr } from './extract'
-import type { Candidate } from './types'
-
-export interface IntakeInput {
-  text?: string | null
-  imageUri?: string | null
-}
-
-export interface IntakeResult {
-  candidates: Candidate[]
-  sourceText: string
-  usedOcr: boolean
-}
+import type { IntakeInput, IntakeResult } from './types'
 
 /** Shared text / link / screenshot → token candidates (best liquidity first). */
 export async function runIntake({ text, imageUri }: IntakeInput): Promise<IntakeResult> {

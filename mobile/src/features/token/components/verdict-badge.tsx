@@ -1,5 +1,5 @@
 import { Text, View } from 'react-native'
-import type { Verdict } from '@/lib/types'
+import type { Verdict } from '@/features/token/types'
 
 export const VERDICT_COPY: Record<Verdict, { label: string; line: string; bg: string; fg: string }> = {
   avoid: { label: 'AVOID', line: 'Serious red flags. Most people should stay away.', bg: 'bg-danger', fg: 'text-danger-foreground' },

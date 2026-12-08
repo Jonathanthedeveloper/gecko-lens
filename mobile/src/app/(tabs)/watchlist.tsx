@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { Text, Pressable, View } from 'react-native'
-import { Attribution } from '@/components/attribution'
-import { Screen } from '@/components/screen'
-import { TokenAvatar } from '@/components/token-avatar'
-import { VerdictBadge } from '@/components/verdict-badge'
+import { Attribution } from '@/components/ui/attribution'
+import { Screen } from '@/components/layout/screen'
+import { TokenAvatar } from '@/components/ui/token-avatar'
+import { VerdictBadge } from '@/features/token/components/verdict-badge'
 import { api } from '@/lib/api'
 import { pct, usd } from '@/lib/format'
-import { useSeekerStatus, useWatchlist, watchSlots } from '@/lib/storage'
+import { useSeekerStatus, useWatchlist, watchSlots } from '@/features/watchlist/storage'
 
 export default function WatchlistScreen() {
   const router = useRouter()

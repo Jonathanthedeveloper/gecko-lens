@@ -1,5 +1,6 @@
-// Shapes returned by the Gecko Lens proxy (../proxy/src). Keep in sync.
+// Shapes returned by the Gecko Lens proxy (../../proxy/src). Keep in sync.
 export type Level = 'red' | 'amber' | 'green' | 'unknown'
+
 export type Verdict = 'avoid' | 'caution' | 'ok'
 
 export interface Reason {
@@ -32,31 +33,4 @@ export interface ScanResult {
   plan: 'analyst' | 'demo'
   fetchedAt: string
   attribution: { text: string; url: string }
-}
-
-export interface Candidate {
-  mint: string
-  name: string
-  symbol: string
-  imageUrl: string | null
-  liquidityUsd: number | null
-}
-
-export interface SeekerStatus {
-  address: string
-  genesis: { holds: boolean; mint?: string; memberNumber?: string }
-  skr: { balance: number }
-  perks: string[]
-}
-
-/** Jupiter Swap API v1 quote (subset of @jup-ag/api QuoteResponse; passed back unchanged to /v1/swap/build). */
-export interface SwapQuote {
-  inputMint: string
-  outputMint: string
-  inAmount: string
-  outAmount: string
-  priceImpactPct: string
-  slippageBps: number
-  routePlan: { swapInfo: { label?: string } }[]
-  [key: string]: unknown
 }

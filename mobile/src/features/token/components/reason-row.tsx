@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useThemeColor } from 'heroui-native'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import type { Reason } from '@/lib/types'
+import type { Reason } from '@/features/token/types'
 
 const ICON = { red: 'close-circle', amber: 'alert-circle', green: 'checkmark-circle', unknown: 'help-circle' } as const
 

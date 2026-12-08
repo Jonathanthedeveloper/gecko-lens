@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react-native'
 import { Text } from 'react-native'
 import { describe, expect, it } from 'vitest'
-import { AppProviders } from '@/components/app-providers'
+import { AppProviders } from '@/components/providers/app-providers'
 
 describe('AppProviders', () => {
   it('renders its children', async () => {
