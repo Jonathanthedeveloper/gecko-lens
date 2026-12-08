@@ -16,6 +16,11 @@ type PreferencesStore = {
   setSlippageBps: (value: number) => void
   haptics: boolean
   setHaptics: (value: boolean) => void
+  /** Offer to check a Solana address found on the clipboard when the app opens. */
+  clipboardDetect: boolean
+  setClipboardDetect: (value: boolean) => void
+  lastClipboardOffer: string | null
+  setLastClipboardOffer: (value: string | null) => void
 }
 
 export const usePreferencesStore = create<PreferencesStore>()(
@@ -31,17 +36,31 @@ export const usePreferencesStore = create<PreferencesStore>()(
       setSlippageBps: (slippageBps) => set({ slippageBps }),
       haptics: true,
       setHaptics: (haptics) => set({ haptics }),
+      clipboardDetect: true,
+      setClipboardDetect: (clipboardDetect) => set({ clipboardDetect }),
+      lastClipboardOffer: null,
+      setLastClipboardOffer: (lastClipboardOffer) => set({ lastClipboardOffer }),
     }),
     {
       name: 'preferences',
       version: 1,
       storage: createJSONStorage(() => mmkvStorage),
-      partialize: ({ appearance, hasOnboarded, defaultBuySol, slippageBps, haptics }) => ({
+      partialize: ({
         appearance,
         hasOnboarded,
         defaultBuySol,
         slippageBps,
         haptics,
+        clipboardDetect,
+        lastClipboardOffer,
+      }) => ({
+        appearance,
+        hasOnboarded,
+        defaultBuySol,
+        slippageBps,
+        haptics,
+        clipboardDetect,
+        lastClipboardOffer,
       }),
     },
   ),

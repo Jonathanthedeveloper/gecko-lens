@@ -108,6 +108,18 @@ export default function SettingsScreen() {
           <ControlField.Indicator />
         </ControlField>
         <Separator className="mx-4" />
+        <ControlField
+          isSelected={prefs.clipboardDetect}
+          onSelectedChange={prefs.setClipboardDetect}
+          className="px-4 py-3"
+        >
+          <View className="flex-1">
+            <Label>Detect copied addresses</Label>
+            <Description>Offer to check a token address you copied. Read on device only.</Description>
+          </View>
+          <ControlField.Indicator />
+        </ControlField>
+        <Separator className="mx-4" />
         <ListGroup.Item
           onPress={() => {
             clearRecents()
