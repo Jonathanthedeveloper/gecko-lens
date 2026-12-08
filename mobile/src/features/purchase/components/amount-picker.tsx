@@ -1,7 +1,6 @@
 import { FieldError, InputGroup, TagGroup } from 'heroui-native'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 
 export const BUY_AMOUNTS = [0.01, 0.05, 0.1, 0.25, 0.5]
 export const MAX_BUY_SOL = 1000
@@ -50,7 +49,7 @@ export function AmountPicker({ value, onChange }: { value: number | null; onChan
       </TagGroup>
 
       {custom ? (
-        <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(150)} className="gap-1">
+        <View className="gap-1">
           <InputGroup>
             <InputGroup.Input
               autoFocus
@@ -72,7 +71,7 @@ export function AmountPicker({ value, onChange }: { value: number | null; onChan
             </InputGroup.Suffix>
           </InputGroup>
           <FieldError isInvalid={invalid}>Enter an amount above 0 and up to {MAX_BUY_SOL} SOL.</FieldError>
-        </Animated.View>
+        </View>
       ) : null}
     </View>
   )

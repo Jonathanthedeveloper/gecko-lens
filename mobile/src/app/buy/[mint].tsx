@@ -7,7 +7,6 @@ import { SafeAreaView } from '@/components/layout/safe-area-view'
 import { PageHeader } from '@/components/layout/page-header'
 import { Screen } from '@/components/layout/screen'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Reveal } from '@/components/ui/motion'
 import { AmountPicker } from '@/features/purchase/components/amount-picker'
 import { QuoteSummary } from '@/features/purchase/components/quote-summary'
 import { useBuy, useQuoteSummary, usePurchaseQuote } from '@/features/purchase/hooks'
@@ -30,23 +29,21 @@ export default function BuyScreen() {
   if (phase.kind === 'done') {
     return (
       <Screen edges={['top', 'bottom']} header={<PageHeader back="close" title={`Buy ${symbol}`} />}>
-        <Reveal>
-          <EmptyState
-            icon="checkmark-done"
-            title="Purchase sent"
-            description="Your wallet submitted the transaction. It usually confirms in a few seconds."
-            action={
-              <View className="gap-2">
-                <Button onPress={() => router.back()}>
-                  <Button.Label>Done</Button.Label>
-                </Button>
-                <Button variant="secondary" onPress={() => Linking.openURL(`https://solscan.io/tx/${phase.signature}`)}>
-                  <Button.Label>View on Solscan</Button.Label>
-                </Button>
-              </View>
-            }
-          />
-        </Reveal>
+        <EmptyState
+          icon="checkmark-done"
+          title="Purchase sent"
+          description="Your wallet submitted the transaction. It usually confirms in a few seconds."
+          action={
+            <View className="gap-2">
+              <Button onPress={() => router.back()}>
+                <Button.Label>Done</Button.Label>
+              </Button>
+              <Button variant="secondary" onPress={() => Linking.openURL(`https://solscan.io/tx/${phase.signature}`)}>
+                <Button.Label>View on Solscan</Button.Label>
+              </Button>
+            </View>
+          }
+        />
       </Screen>
     )
   }

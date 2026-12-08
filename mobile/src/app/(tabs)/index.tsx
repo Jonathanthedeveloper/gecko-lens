@@ -4,7 +4,6 @@ import { Screen } from '@/components/layout/screen'
 import { Attribution } from '@/components/ui/attribution'
 import { BrandMark } from '@/components/ui/brand-mark'
 import { IconButton } from '@/components/ui/icon-button'
-import { Reveal } from '@/components/ui/motion'
 import { RecentList } from '@/features/scan/components/recent-list'
 import { ScanCard } from '@/features/scan/components/scan-card'
 import { ShareTip } from '@/features/scan/components/share-tip'
@@ -29,28 +28,14 @@ export default function ScanScreen() {
         </View>
       }
     >
-      <Reveal>
-        <View className="gap-1 pt-3">
-          <Text className="font-display text-[30px] leading-9 text-foreground">Is it a rug?</Text>
-          <Text className="text-base text-muted">Check any Solana token before you ape.</Text>
-        </View>
-      </Reveal>
-      <Reveal index={1}>
-        <ScanCard />
-      </Reveal>
-      {hasRecents ? null : (
-        <Reveal index={2}>
-          <ShareTip />
-        </Reveal>
-      )}
-      <Reveal index={2} style={{ gap: 12 }}>
-        <RecentList />
-      </Reveal>
-      {hasRecents ? (
-        <Reveal index={3}>
-          <ShareTip />
-        </Reveal>
-      ) : null}
+      <View className="gap-1 pt-3">
+        <Text className="font-display text-[30px] leading-9 text-foreground">Is it a rug?</Text>
+        <Text className="text-base text-muted">Check any Solana token before you ape.</Text>
+      </View>
+      <ScanCard />
+      {hasRecents ? null : <ShareTip />}
+      <RecentList />
+      {hasRecents ? <ShareTip /> : null}
       <Attribution />
     </Screen>
   )

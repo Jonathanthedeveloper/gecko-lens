@@ -20,7 +20,6 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        animation: 'shift',
         tabBarActiveTintColor: accent as string,
         tabBarInactiveTintColor: muted as string,
         tabBarStyle: { backgroundColor: background as string, borderTopColor: border as string, paddingTop: 4 },

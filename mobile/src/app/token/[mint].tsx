@@ -14,7 +14,6 @@ import { TokenAvatar } from '@/components/ui/token-avatar'
 import { MarketCard } from '@/features/token/components/market-card'
 import { ReasonsList } from '@/features/token/components/reasons-list'
 import { VerdictHero } from '@/features/token/components/verdict-hero'
-import { Reveal } from '@/components/ui/motion'
 import { Scanning } from '@/features/token/components/scanning'
 import { ShareSheet } from '@/features/token/components/share-sheet'
 import { toSaved, useScan } from '@/features/token/hooks'
@@ -135,38 +134,30 @@ export default function TokenScreen() {
         </SafeAreaView>
       }
     >
-      <Reveal>
-        <View className="flex-row items-center gap-3">
-          <TokenAvatar uri={data.imageUrl} symbol={data.symbol} size="lg" />
-          <View className="flex-1">
-            <Text className="font-display text-2xl text-foreground" numberOfLines={1}>
-              {data.name}
-            </Text>
-            <Pressable
-              className="flex-row items-center gap-1 self-start"
-              accessibilityLabel="Copy token address"
-              hitSlop={8}
-              onPress={async () => {
-                await Clipboard.setStringAsync(data.mint)
-                toast.show({ label: 'Address copied', description: short(data.mint) })
-              }}
-            >
-              <Text className="font-mono text-xs text-muted">{short(data.mint)}</Text>
-              <Ionicons name="copy-outline" size={12} color={muted} />
-            </Pressable>
-          </View>
+      <View className="flex-row items-center gap-3">
+        <TokenAvatar uri={data.imageUrl} symbol={data.symbol} size="lg" />
+        <View className="flex-1">
+          <Text className="font-display text-2xl text-foreground" numberOfLines={1}>
+            {data.name}
+          </Text>
+          <Pressable
+            className="flex-row items-center gap-1 self-start"
+            accessibilityLabel="Copy token address"
+            hitSlop={8}
+            onPress={async () => {
+              await Clipboard.setStringAsync(data.mint)
+              toast.show({ label: 'Address copied', description: short(data.mint) })
+            }}
+          >
+            <Text className="font-mono text-xs text-muted">{short(data.mint)}</Text>
+            <Ionicons name="copy-outline" size={12} color={muted} />
+          </Pressable>
         </View>
-      </Reveal>
+      </View>
 
-      <Reveal index={1}>
-        <VerdictHero data={data} />
-      </Reveal>
-      <Reveal index={2}>
-        <ReasonsList reasons={data.reasons} />
-      </Reveal>
-      <Reveal index={3}>
-        <MarketCard data={data} />
-      </Reveal>
+      <VerdictHero data={data} />
+      <ReasonsList reasons={data.reasons} />
+      <MarketCard data={data} />
 
       {data.plan === 'demo' ? (
         <Alert status="default">
@@ -177,20 +168,18 @@ export default function TokenScreen() {
         </Alert>
       ) : null}
 
-      <Reveal index={4}>
-        <Card className="flex-row justify-around py-3">
-          {data.socials.website ? <LinkButton icon="globe-outline" label="Website" url={data.socials.website} /> : null}
-          {data.socials.twitter ? <LinkButton icon="logo-twitter" label="X" url={data.socials.twitter} /> : null}
-          {data.socials.telegram ? (
-            <LinkButton icon="paper-plane-outline" label="Telegram" url={data.socials.telegram} />
-          ) : null}
-          <LinkButton
-            icon="analytics-outline"
-            label="Chart"
-            url={`https://www.geckoterminal.com/solana/tokens/${data.mint}`}
-          />
-        </Card>
-      </Reveal>
+      <Card className="flex-row justify-around py-3">
+        {data.socials.website ? <LinkButton icon="globe-outline" label="Website" url={data.socials.website} /> : null}
+        {data.socials.twitter ? <LinkButton icon="logo-twitter" label="X" url={data.socials.twitter} /> : null}
+        {data.socials.telegram ? (
+          <LinkButton icon="paper-plane-outline" label="Telegram" url={data.socials.telegram} />
+        ) : null}
+        <LinkButton
+          icon="analytics-outline"
+          label="Chart"
+          url={`https://www.geckoterminal.com/solana/tokens/${data.mint}`}
+        />
+      </Card>
 
       <Attribution />
       <ShareSheet data={data} sheetRef={shareRef} />

@@ -52,7 +52,7 @@ export const ShareCard = forwardRef<ComponentRef<typeof View>, { data: ScanResul
         )}
         <View style={{ flex: 1 }}>
           <Text numberOfLines={1} style={{ fontFamily: 'SpaceGrotesk_700Bold', fontSize: 22, color: C.text }}>
-            ${data.symbol.replace(/^\$/, "").toUpperCase()}
+            ${data.symbol.replace(/^\$/, '').toUpperCase()}
           </Text>
           <Text numberOfLines={1} style={{ fontSize: 12, color: C.muted }}>
             {data.name} · {usd(data.priceUsd)} · {pct(data.change24hPct)}

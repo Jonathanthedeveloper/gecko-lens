@@ -1,6 +1,6 @@
+import { Fragment } from 'react'
 import { useRouter } from 'expo-router'
 import { ListGroup, Separator } from 'heroui-native'
-import { ListItemMotion } from '@/components/ui/motion'
 import { Text } from 'react-native'
 import { SectionTitle } from '@/components/ui/section-title'
 import { TokenAvatar } from '@/components/ui/token-avatar'
@@ -25,7 +25,7 @@ export function RecentList() {
       </SectionTitle>
       <ListGroup>
         {recent.map((t, i) => (
-          <ListItemMotion key={t.mint}>
+          <Fragment key={t.mint}>
             {i ? <Separator className="mx-4" /> : null}
             <ListGroup.Item onPress={() => router.push(`/token/${t.mint}`)}>
               <ListGroup.ItemPrefix>
@@ -39,7 +39,7 @@ export function RecentList() {
                 <VerdictChip verdict={t.verdict} score={t.score} />
               </ListGroup.ItemSuffix>
             </ListGroup.Item>
-          </ListItemMotion>
+          </Fragment>
         ))}
       </ListGroup>
     </>
