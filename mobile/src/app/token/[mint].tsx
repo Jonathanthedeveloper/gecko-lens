@@ -13,7 +13,9 @@ import { TokenAvatar } from '@/components/ui/token-avatar'
 import { VERDICT_COPY, VerdictBadge } from '@/features/token/components/verdict-badge'
 import { api } from '@/lib/api'
 import { age, pct, short, usd } from '@/lib/format'
-import { pushRecent, useSeekerStatus, useToggleWatch, useWatchlist, watchSlots } from '@/features/watchlist/storage'
+import { useIsWatched, useToggleWatch } from '@/features/watchlist/hooks'
+import { useRecentsStore } from '@/stores/recents'
+import { useWatchlistStore } from '@/stores/watchlist'
 
 export default function TokenScreen() {
   const { mint } = useLocalSearchParams<{ mint: string }>()
@@ -25,10 +27,8 @@ export default function TokenScreen() {
     queryFn: () => api.scan(mint),
     staleTime: 30_000,
   })
-  const { data: watchlist } = useWatchlist()
-  const { data: seeker } = useSeekerStatus()
   const toggle = useToggleWatch()
-  const watching = watchlist?.some((t) => t.mint === mint)
+  const watching = useIsWatched(mint)
 
   useEffect(() => {
     if (!data) return
@@ -39,10 +39,10 @@ export default function TokenScreen() {
           ? Haptics.NotificationFeedbackType.Warning
           : Haptics.NotificationFeedbackType.Success,
     ).catch(() => {})
-    pushRecent({ mint: data.mint, name: data.name, symbol: data.symbol, imageUrl: data.imageUrl, verdict: data.verdict, savedAt: Date.now() }).then(
-      (next) => qc.setQueryData(['gl.recent.v1'], next),
-    )
-  }, [data, qc])
+    const saved = { mint: data.mint, name: data.name, symbol: data.symbol, imageUrl: data.imageUrl, verdict: data.verdict, score: data.score, savedAt: Date.now() }
+    useRecentsStore.getState().push(saved)
+    useWatchlistStore.getState().update(saved)
+  }, [data])
 
   const header = (
     <View className="flex-row items-center justify-between pt-2">
@@ -71,10 +71,7 @@ export default function TokenScreen() {
             accessibilityLabel={watching ? 'Remove from watchlist' : 'Add to watchlist'}
             onPress={() =>
               toggle.mutate(
-                {
-                  token: { mint: data.mint, name: data.name, symbol: data.symbol, imageUrl: data.imageUrl, verdict: data.verdict, savedAt: Date.now() },
-                  limit: watchSlots(seeker),
-                },
+                { mint: data.mint, name: data.name, symbol: data.symbol, imageUrl: data.imageUrl, verdict: data.verdict, score: data.score, savedAt: Date.now() },
                 { onError: (e) => Alert.alert('Watchlist', (e as Error).message) },
               )
             }

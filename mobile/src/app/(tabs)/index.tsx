@@ -9,12 +9,12 @@ import { Attribution } from '@/components/ui/attribution'
 import { Screen } from '@/components/layout/screen'
 import { TokenAvatar } from '@/components/ui/token-avatar'
 import { VerdictBadge } from '@/features/token/components/verdict-badge'
-import { useRecent } from '@/features/watchlist/storage'
+import { useRecentsStore } from '@/stores/recents'
 
 export default function ScanScreen() {
   const router = useRouter()
   const [text, setText] = useState('')
-  const { data: recent } = useRecent()
+  const recent = useRecentsStore((s) => s.tokens)
   const accent = useThemeColor('accent')
 
   const go = (params: { text?: string; image?: string }) => router.push({ pathname: '/intake', params })

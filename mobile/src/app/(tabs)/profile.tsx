@@ -9,15 +9,16 @@ import { Screen } from '@/components/layout/screen'
 import { useSeekerWallet } from '@/components/providers/seeker-wallet-provider'
 import { api } from '@/lib/api'
 import { short } from '@/lib/format'
-import { useSaveSeekerStatus, useSeekerStatus, watchSlots } from '@/features/watchlist/storage'
+import { watchSlots } from '@/features/seeker/hooks'
+import { useSeekerStore } from '@/stores/seeker'
 import { walletErrorMessage } from '@/lib/wallet-errors'
 
 const IS_SEEKER = Platform.OS === 'android' && (Platform.constants as { Model?: string }).Model === 'Seeker'
 
 export default function ProfileScreen() {
   const wallet = useSeekerWallet()
-  const { data: status } = useSeekerStatus()
-  const save = useSaveSeekerStatus()
+  const status = useSeekerStore((s) => s.status)
+  const save = useSeekerStore((s) => s.setStatus)
   const [busy, setBusy] = useState<string | null>(null)
   const [message, setMessage] = useState<{ text: string; tone: 'danger' | 'success' } | null>(null)
   const [accent, success] = useThemeColor(['accent', 'success'])

@@ -7,12 +7,12 @@ import { TokenAvatar } from '@/components/ui/token-avatar'
 import { VerdictBadge } from '@/features/token/components/verdict-badge'
 import { api } from '@/lib/api'
 import { pct, usd } from '@/lib/format'
-import { useSeekerStatus, useWatchlist, watchSlots } from '@/features/watchlist/storage'
+import { useWatchSlots } from '@/features/seeker/hooks'
+import { useWatchlist } from '@/features/watchlist/hooks'
 
 export default function WatchlistScreen() {
   const router = useRouter()
-  const { data: list = [] } = useWatchlist()
-  const { data: seeker } = useSeekerStatus()
+  const list = useWatchlist()
   const mints = list.map((t) => t.mint)
   const { data: prices } = useQuery({
     queryKey: ['prices', mints],
@@ -20,7 +20,7 @@ export default function WatchlistScreen() {
     enabled: mints.length > 0,
     refetchInterval: 30_000,
   })
-  const slots = watchSlots(seeker)
+  const slots = useWatchSlots()
 
   return (
     <Screen>
