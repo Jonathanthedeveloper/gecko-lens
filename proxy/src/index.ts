@@ -2,6 +2,7 @@
 import { CgError, prices, resolveCandidates, scanToken, type CgEnv } from './coingecko'
 import { buildSwap, quote, type JupEnv } from './jupiter'
 import { createNonce, seekerStatus, verifySignIn, type SeekerEnv } from './seeker'
+import { X_STATUS_URL, xPostText } from './x'
 import type { QuoteResponse } from '@jup-ag/api'
 
 interface Env extends CgEnv, SeekerEnv, JupEnv {
@@ -57,6 +58,15 @@ export default {
         if (!addresses.length && !query) return fail(400, 'Nothing to look up.')
         const key = `resolve:${addresses.sort().join(',')}:${query ?? ''}`
         return json({ candidates: await cached(key, 60_000, () => resolveCandidates(env, addresses, query)) })
+      }
+
+      // GET /v1/x?url=<x.com status link> → { text, author } (public oEmbed; t.co links expanded)
+      if (path === '/v1/x' && req.method === 'GET') {
+        const link = url.searchParams.get('url') ?? ''
+        if (!X_STATUS_URL.test(link)) return fail(400, 'Not an X post link.')
+        const post = await cached(`x:${link.match(X_STATUS_URL)![1]}`, 3_600_000, () => xPostText(link))
+        if (!post) return fail(404, 'Couldn’t read that post. It may be private or deleted.')
+        return json(post)
       }
 
       // GET /v1/prices?mints=a,b,c → { [mint]: { priceUsd, change24hPct } }
