@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications'
+import { AndroidImportance } from 'expo-notifications'
 import { Platform } from 'react-native'
 import type { PriceAlert } from './types'
 
@@ -17,7 +18,7 @@ export async function ensureNotificationPermission(): Promise<boolean> {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(ALERTS_CHANNEL, {
       name: 'Price & verdict alerts',
-      importance: Notifications.AndroidImportance.HIGH,
+      importance: AndroidImportance.HIGH,
       lightColor: '#B4F03C',
     })
   }
