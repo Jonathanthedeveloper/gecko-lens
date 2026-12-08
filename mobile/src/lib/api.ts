@@ -3,6 +3,8 @@ import type { Candidate } from '@/features/scan/types'
 import type { SeekerStatus } from '@/features/seeker/types'
 import type { SwapQuote } from '@/features/purchase/types'
 import type { ScanResult } from '@/features/token/types'
+import type { Radar } from '@/features/radar/types'
+import type { TokenBalance, WalletHealth } from '@/features/wallet/types'
 
 export class ApiError extends Error {
   constructor(
@@ -35,10 +37,14 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ addresses, query }),
     }).then((r) => r.candidates),
-  prices: (mints: string[]) =>
-    request<{ prices: Record<string, { priceUsd: number | null; change24hPct: number | null }> }>(
-      `/v1/prices?mints=${mints.join(',')}`,
-    ).then((r) => r.prices),
+  prices: (mints: string[], opts: { liquidity?: boolean } = {}) =>
+    request<{
+      prices: Record<string, { priceUsd: number | null; change24hPct: number | null; liquidityUsd?: number | null }>
+    }>(`/v1/prices?mints=${mints.join(',')}${opts.liquidity ? '&liquidity=1' : ''}`).then((r) => r.prices),
+  radar: () => request<Radar>('/v1/radar'),
+  walletHealth: (owner: string) => request<WalletHealth>(`/v1/wallet/${owner}/health`),
+  tokenBalance: (owner: string, mint: string) => request<TokenBalance>(`/v1/wallet/${owner}/balance/${mint}`),
+  skrName: (owner: string) => request<{ domain: string | null }>(`/v1/skr/${owner}`).then((r) => r.domain),
   swapQuote: (p: { inputMint: string; outputMint: string; amount: string; slippageBps?: string }) =>
     request<SwapQuote>(`/v1/swap/quote?${new URLSearchParams(p)}`),
   swapBuild: (userPublicKey: string, quoteResponse: SwapQuote) =>

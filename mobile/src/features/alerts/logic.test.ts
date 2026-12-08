@@ -79,4 +79,49 @@ describe('evaluateAlerts', () => {
     })
     expect(r.baselines.a).toEqual({ priceUsd: 2, at: 1 })
   })
+
+  it('records liquidity on first sighting and tracks its peak', () => {
+    const r1 = evaluateAlerts({
+      tokens: [token('a')],
+      prices: { a: { priceUsd: 1, change24hPct: 0, liquidityUsd: 100_000 } },
+      baselines: {},
+      thresholdPct: 50,
+      now: 1,
+    })
+    expect(r1.baselines.a.liquidityUsd).toBe(100_000)
+    const r2 = evaluateAlerts({
+      tokens: [token('a')],
+      prices: { a: { priceUsd: 1, change24hPct: 0, liquidityUsd: 150_000 } },
+      baselines: r1.baselines,
+      thresholdPct: 50,
+    })
+    expect(r2.alerts).toEqual([])
+    expect(r2.baselines.a.liquidityUsd).toBe(150_000)
+  })
+
+  it('fires a liquidity-pull alert when liquidity halves, even if price holds', () => {
+    const r = evaluateAlerts({
+      tokens: [token('a')],
+      prices: { a: { priceUsd: 1, change24hPct: 0, liquidityUsd: 20_000 } },
+      baselines: { a: { priceUsd: 1, liquidityUsd: 100_000, at: 0 } },
+      thresholdPct: 50,
+      now: 7,
+    })
+    expect(r.alerts).toHaveLength(1)
+    expect(r.alerts[0].kind).toBe('liquidity')
+    expect(r.alerts[0].title).toBe('A liquidity pulled: -80%')
+    expect(r.alerts[0].body).toContain('$100.0k to $20.0k')
+    expect(r.baselines.a.liquidityUsd).toBe(20_000)
+  })
+
+  it('ignores small liquidity dips and keeps the peak', () => {
+    const r = evaluateAlerts({
+      tokens: [token('a')],
+      prices: { a: { priceUsd: 1, change24hPct: 0, liquidityUsd: 70_000 } },
+      baselines: { a: { priceUsd: 1, liquidityUsd: 100_000, at: 0 } },
+      thresholdPct: 50,
+    })
+    expect(r.alerts).toEqual([])
+    expect(r.baselines.a.liquidityUsd).toBe(100_000)
+  })
 })

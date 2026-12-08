@@ -52,8 +52,8 @@ export function AlertsCard() {
     <Card className="gap-4">
       <ControlField isSelected={enabled} onSelectedChange={toggle}>
         <View className="flex-1">
-          <Label>Price alerts</Label>
-          <Description>Notifies you when a watched token moves. Android checks about every 15 minutes.</Description>
+          <Label>Alerts</Label>
+          <Description>Price moves, liquidity pulls and verdict changes on your watchlist. Android checks about every 15 minutes.</Description>
         </View>
         <ControlField.Indicator />
       </ControlField>
@@ -77,8 +77,8 @@ export function AlertsCard() {
           </View>
           <Text className="text-xs leading-4 text-muted">
             {priority
-              ? 'Priority alerts on: as a Seeker Genesis holder you also hear when a verdict changes.'
-              : 'Seeker Genesis holders also get verdict-change alerts (priority alerts).'}
+              ? 'Liquidity pulls and verdict changes are on. Priority alerts: as a Seeker Genesis holder, up to 10 tokens get re-checked each run.'
+              : 'You also hear when liquidity is pulled or a verdict changes (riskiest 3 tokens per run). Seeker Genesis holders get 10.'}
           </Text>
           <View className="flex-row gap-2">
             <Button variant="secondary" size="sm" className="flex-1" isDisabled={checking} onPress={checkNow}>
