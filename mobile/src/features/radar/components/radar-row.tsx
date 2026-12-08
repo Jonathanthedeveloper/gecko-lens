@@ -5,6 +5,9 @@ import { VerdictChip } from '@/features/token/components/verdict-chip'
 import { age, usd } from '@/lib/format'
 import type { RadarItem } from '../types'
 
+/** Whole dollars under $1k ("$91", not "$91.00"); compact above. */
+const liq = (n: number | null) => (n != null && n < 1000 ? `$${Math.round(n)}` : usd(n))
+
 export function RadarRow({ item, onPress }: { item: RadarItem; onPress: () => void }) {
   return (
     <ListGroup.Item onPress={onPress}>
@@ -18,13 +21,11 @@ export function RadarRow({ item, onPress }: { item: RadarItem; onPress: () => vo
           </ListGroup.ItemTitle>
           <VerdictChip verdict={item.verdict} score={item.score} />
         </View>
-        {item.topFlag ? (
-          <ListGroup.ItemDescription numberOfLines={1}>{item.topFlag}</ListGroup.ItemDescription>
-        ) : null}
+        {item.topFlag ? <ListGroup.ItemDescription numberOfLines={1}>{item.topFlag}</ListGroup.ItemDescription> : null}
       </ListGroup.ItemContent>
       <View className="items-end">
         <Text className="text-[15px] font-semibold text-foreground">{age(item.ageMinutes / 60)}</Text>
-        <Text className="text-xs text-muted">{usd(item.liquidityUsd)} liq</Text>
+        <Text className="text-xs text-muted">{liq(item.liquidityUsd)} liq</Text>
       </View>
     </ListGroup.Item>
   )

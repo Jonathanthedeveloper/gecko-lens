@@ -2,7 +2,7 @@ import { Button, ListGroup } from 'heroui-native'
 import { Text, View } from 'react-native'
 import { TokenAvatar } from '@/components/ui/token-avatar'
 import { VerdictChip } from '@/features/token/components/verdict-chip'
-import { short, usd } from '@/lib/format'
+import { money, short } from '@/lib/format'
 import type { Holding } from '../types'
 
 function amount(n: number) {
@@ -31,7 +31,7 @@ export function HoldingRow({ h, onPress, onSell }: { h: Holding; onPress: () => 
         </ListGroup.ItemDescription>
       </ListGroup.ItemContent>
       <View className="items-end gap-1">
-        <Text className="text-[15px] font-semibold text-foreground">{usd(h.valueUsd)}</Text>
+        <Text className="text-[15px] font-semibold text-foreground">{money(h.valueUsd)}</Text>
         {h.priceUsd != null ? (
           <Button size="sm" variant={h.verdict === 'avoid' ? 'danger-soft' : 'ghost'} onPress={onSell}>
             <Button.Label>Sell</Button.Label>

@@ -70,10 +70,12 @@ function pct(n: number): string {
   return `${n >= 10 || n === 0 ? n.toFixed(0) : n.toFixed(1)}%`
 }
 
+const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`
+
 function age(hours: number): string {
-  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} minutes`
-  if (hours < 48) return `${Math.round(hours)} hours`
-  return `${Math.round(hours / 24)} days`
+  if (hours < 1) return plural(Math.max(1, Math.round(hours * 60)), 'minute')
+  if (hours < 48) return plural(Math.round(hours), 'hour')
+  return plural(Math.round(hours / 24), 'day')
 }
 
 export function scoreSignals(s: Signals): ScoreResult {

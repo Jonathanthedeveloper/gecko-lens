@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { Button, Card, Skeleton, useThemeColor } from 'heroui-native'
 import { Text, View } from 'react-native'
-import { usd } from '@/lib/format'
+import { money as usd } from '@/lib/format'
 import { useWalletHealth } from '../hooks'
 
 /** Wallet-tab summary that leads to the full wallet health screen. */
@@ -31,7 +31,9 @@ export function HealthCard({ owner }: { owner: string }) {
           <Text className="text-sm leading-5 text-muted">
             {risky
               ? `${risky} risky token${risky > 1 ? 's' : ''} holding ${usd(data.atRiskUsd)}.`
-              : 'No risky tokens among your biggest holdings.'}
+              : data.holdings.length
+                ? 'No risky tokens among your biggest holdings.'
+                : 'No tokens in this wallet yet.'}
           </Text>
         </View>
       ) : null}

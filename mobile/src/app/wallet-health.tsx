@@ -10,7 +10,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { SectionTitle } from '@/components/ui/section-title'
 import { HoldingRow } from '@/features/wallet/components/holding-row'
 import { useWalletHealth } from '@/features/wallet/hooks'
-import { usd } from '@/lib/format'
+import { money as usd } from '@/lib/format'
 
 export default function WalletHealthScreen() {
   const router = useRouter()
@@ -36,7 +36,12 @@ export default function WalletHealthScreen() {
   }
 
   const risky = data?.holdings.filter((h) => h.verdict === 'avoid' || h.verdict === 'caution') ?? []
-  const rest = data?.holdings.filter((h) => !risky.includes(h)) ?? []
+  const others = data?.holdings.filter((h) => !risky.includes(h)) ?? []
+  // Unscanned holdings under $0.50 have no name to show; summarise them in one line instead.
+  const isDust = (h: (typeof others)[number]) => !h.verdict && (h.valueUsd ?? 0) < 0.5
+  const rest = others.filter((h) => !isDust(h))
+  const dust = others.filter(isDust)
+  const dustUsd = dust.reduce((sum, h) => sum + (h.valueUsd ?? 0), 0)
   const rows = (list: typeof rest) => (
     <ListGroup>
       {list.map((h, i) => (
@@ -113,6 +118,11 @@ export default function WalletHealthScreen() {
           ) : null}
           {!data.holdings.length ? (
             <EmptyState icon="leaf-outline" title="No tokens yet" description="This wallet only holds SOL." />
+          ) : null}
+          {dust.length ? (
+            <Text className="px-1 text-xs leading-4 text-muted">
+              {dust.length} dust token{dust.length > 1 ? 's' : ''} worth {usd(dustUsd)} in total not shown.
+            </Text>
           ) : null}
           {data.unpriced ? (
             <Text className="px-1 text-xs leading-4 text-muted">

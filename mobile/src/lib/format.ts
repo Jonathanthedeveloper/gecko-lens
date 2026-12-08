@@ -9,6 +9,12 @@ export function usd(n: number | null | undefined): string {
   return `$${n.toPrecision(4)}`
 }
 
+/** A dollar value (not a price): cents below $1 ("$0.75"), compact above like `usd`. */
+export function money(n: number | null | undefined): string {
+  if (n == null) return '—'
+  return n < 1 ? `$${n.toFixed(2)}` : usd(n)
+}
+
 export function pct(n: number | null | undefined): string {
   if (n == null) return '—'
   return `${n > 0 ? '+' : ''}${n.toFixed(Math.abs(n) >= 10 ? 0 : 1)}%`
