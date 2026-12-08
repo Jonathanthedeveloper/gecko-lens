@@ -9,6 +9,7 @@ import { Screen } from '@/components/layout/screen'
 import { Attribution } from '@/components/ui/attribution'
 import { BrandMark } from '@/components/ui/brand-mark'
 import { SectionTitle } from '@/components/ui/section-title'
+import { pinWidget } from '@/features/widget/refresh'
 import { AlertsCard } from '@/features/alerts/components/alerts-card'
 import { BUY_AMOUNTS } from '@/features/swap/components/amount-picker'
 import { API_URL, COINGECKO_API_URL, GECKOTERMINAL_URL } from '@/lib/config'
@@ -71,6 +72,23 @@ export default function SettingsScreen() {
 
       <SectionTitle>General</SectionTitle>
       <ListGroup>
+        <ListGroup.Item
+          onPress={async () => {
+            if (!(await pinWidget())) {
+              toast.show({
+                label: 'Add it from your home screen',
+                description: 'Long-press the home screen, tap Widgets, then Gecko Lens.',
+              })
+            }
+          }}
+        >
+          <ListGroup.ItemContent>
+            <ListGroup.ItemTitle>Add home-screen widget</ListGroup.ItemTitle>
+            <ListGroup.ItemDescription>Your top 3 watched tokens at a glance</ListGroup.ItemDescription>
+          </ListGroup.ItemContent>
+          <ListGroup.ItemSuffix />
+        </ListGroup.Item>
+        <Separator className="mx-4" />
         <ListGroup.Item onPress={() => prefs.setHaptics(!prefs.haptics)}>
           <ListGroup.ItemContent>
             <ListGroup.ItemTitle>Haptics</ListGroup.ItemTitle>

@@ -16,6 +16,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { AppProviders } from '@/components/providers/app-providers'
 import { ThemeProvider } from '@/components/providers/theme-provider'
 import { AlertsBridge } from '@/features/alerts/components/alerts-bridge'
+import { WidgetBridge } from '@/features/widget/widget-bridge'
 import '@/features/alerts/task'
 import { ShareIntentHandler } from '@/features/scan/components/share-intent-handler'
 
@@ -39,6 +40,7 @@ export default function RootLayout() {
             <AppProviders>
               <ShareIntentHandler />
               <AlertsBridge />
+              <WidgetBridge />
               <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />

@@ -17,7 +17,8 @@
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "web": "expo start --web",
-    "postinstall": "patch-package"
+    "postinstall": "patch-package",
+    "build:release": "expo prebuild --platform android --no-install && cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a"
   },
   "displayName": "Gecko Lens",
   "description": "Share any Solana token post to Gecko Lens and get a plain-language rug-risk verdict from CoinGecko onchain data.",
@@ -69,6 +70,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.0",
+    "react-native-android-widget": "^0.26.1",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-get-random-values": "~1.11.0",
     "react-native-mmkv": "^4.3.2",

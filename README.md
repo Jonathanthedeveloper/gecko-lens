@@ -12,7 +12,7 @@ Built for the Long Tail hackathon, Seeker Mobile Apps track (CoinGecko API × So
 2. Gecko Lens finds the token address (on-device OCR for screenshots, link parsing, `$TICKER` search).
 3. You get **AVOID / CAUTION / LOOKS OK** with the reasons in plain English: mint and freeze authority, liquidity, pool age, holder concentration, the largest wallet, sell pressure, holder trend and trust score, plus a 24h chart.
 4. **Buy** in one tap: a Jupiter route signed in your own wallet via Mobile Wallet Adapter / Seeker Connect.
-5. **Watch** tokens with live prices and get **price alerts** (background check about every 15 min). **Sign in with Solana** to unlock Seeker Genesis Token and SKR perks.
+5. **Watch** tokens with live prices and get **price alerts** (background check about every 15 min). A **home-screen widget** shows your top 3 watched tokens with verdict and price; tap one to open it. **Sign in with Solana** to unlock Seeker Genesis Token and SKR perks.
 6. Light and dark theme, onboarding, settings for default buy size and slippage.
 
 ## Repo layout
@@ -23,7 +23,7 @@ Built for the Long Tail hackathon, Seeker Mobile Apps track (CoinGecko API × So
 | `proxy/` | Cloudflare Worker that holds the CoinGecko and Jupiter keys (official SDKs), scores tokens, builds swaps and verifies Seeker perks |
 | `PLAN.md` | Build plan |
 
-The app uses feature folders: `mobile/src/{app,components,features,hooks,lib,stores}`, with `features/<name>/{types.ts,hooks.ts,components/}` (scan, token, swap, watchlist, seeker, alerts) and zustand + MMKV stores in `stores/`.
+The app uses feature folders: `mobile/src/{app,components,features,hooks,lib,stores}`, with `features/<name>/{types.ts,hooks.ts,components/}` (scan, token, swap, watchlist, seeker, alerts, widget) and zustand + MMKV stores in `stores/`.
 
 ## Setup
 
@@ -49,6 +49,14 @@ To test the wallet flow on an emulator, install **Fake Wallet** from the [Mobile
 
 APK: `eas build -p android --profile preview` (or add `--local`).
 
+**dApp Store release APK** (signed locally, never with the debug key). Create a keystore **outside the repo**, then put its path and passwords in `~/.gradle/gradle.properties` (not the project's):
+```properties
+dappKeystorePath=/absolute/path/to/gecko-lens-dapp-store.keystore
+dappKeystorePwd=...
+dappKeyPwd=...
+```
+The key alias is `gecko-lens`. `npm run build:release` writes `android/app/build/outputs/apk/release/app-release.apk`; check it with `apksigner verify --print-certs` before uploading. Store assets: `mobile/assets/brand/icon-512.png`, `banner-1200x600.png`. Privacy policy and terms are served by the Worker at `/privacy` and `/terms`.
+
 ## How CoinGecko API is used
 
 All calls go through the proxy using the official [`@coingecko/coingecko-typescript`](https://github.com/coingecko/coingecko-typescript) SDK, so the key never ships in the APK. Network: `solana`.
@@ -64,6 +72,7 @@ All calls go through the proxy using the official [`@coingecko/coingecko-typescr
 | Watchlist prices | `GET /onchain/simple/networks/solana/token_price/{addresses}` |
 | Resolve shared addresses / pool links | `GET /onchain/networks/solana/tokens/multi/{addresses}`, `/pools/multi/{addresses}` |
 | `$TICKER` search | `GET /onchain/search/pools?network=solana` |
+| Home-screen widget | `GET /onchain/simple/networks/solana/token_price/{addresses}` |
 | Price alerts (background) | `GET /onchain/simple/networks/solana/token_price/{addresses}`; full verdict re-check for Seeker Genesis holders |
 
 Data is attributed on every screen: "On-chain data provided by GeckoTerminal · Powered by CoinGecko API".

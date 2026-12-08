@@ -8,6 +8,7 @@ import { useWatchlistStore } from '@/stores/watchlist'
 import { evaluateAlerts } from './logic'
 import { showAlert } from './notifications'
 import type { PriceAlert } from './types'
+import { refreshWidget } from '@/features/widget/refresh'
 
 export const ALERTS_TASK = 'gecko-lens-price-alerts'
 /** Android WorkManager won't run more often than every 15 minutes. */
@@ -35,6 +36,7 @@ export async function runAlertCheck({ notify = true } = {}): Promise<PriceAlert[
   setBaselines(result.baselines)
   setLastRunAt(Date.now())
   if (notify) for (const a of result.alerts) await showAlert(a)
+  await refreshWidget()
   return result.alerts
 }
 

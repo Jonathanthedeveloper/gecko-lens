@@ -21,7 +21,8 @@
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
       "predictiveBackGestureEnabled": false,
-      "package": "app.geckolens"
+      "package": "app.geckolens",
+      "versionCode": 1
     },
     "web": {
       "output": "static",
@@ -74,7 +75,27 @@
           "color": "#3D8B1F",
           "defaultChannel": "price-alerts"
         }
-      ]
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "Watchlist",
+              "label": "Gecko Lens watchlist",
+              "description": "Your top watched tokens with rug-risk verdicts and prices",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/images/widget-preview.png",
+              "updatePeriodMillis": 1800000,
+              "resizeMode": "horizontal|vertical"
+            }
+          ]
+        }
+      ],
+      "./plugins/with-dapp-store-signing"
     ],
     "experiments": {
       "reactCompiler": true,
