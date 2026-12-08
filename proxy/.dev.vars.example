@@ -1,0 +1,7 @@
+# Copy to .dev.vars for `npm run dev`. .dev.vars is git-ignored. Never commit real keys.
+COINGECKO_API_KEY=
+# Set to "pro" once the Analyst key is in COINGECKO_API_KEY.
+COINGECKO_PLAN=demo
+NONCE_SECRET=
+JUPITER_API_KEY=
+RPC_URL=https://api.mainnet-beta.solana.com

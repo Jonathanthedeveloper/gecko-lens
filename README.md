@@ -1,0 +1,76 @@
+# Gecko Lens
+
+**Share any Solana token post to Gecko Lens and get a plain-language rug-risk verdict in seconds, then buy in one tap with your mobile wallet.**
+
+Built for the Long Tail hackathon, Seeker Mobile Apps track (CoinGecko API × Solana Mobile). Native Android app (Expo, started from `npx solana-mobile@latest create --template expo-kit-minimal`).
+
+> 📦 APK: _coming soon (GitHub release)_ · 🎬 Demo video: _coming soon_
+
+## What it does
+
+1. In Telegram, X or your gallery tap **Share → Gecko Lens** on a post, link or screenshot.
+2. Gecko Lens finds the token address (on-device OCR for screenshots, link parsing, `$TICKER` search).
+3. You get **AVOID / CAUTION / LOOKS OK** with the reasons in plain English: mint and freeze authority, liquidity, pool age, holder concentration, the largest wallet, sell pressure, holder trend and trust score, plus a 24h chart.
+4. **Buy** in one tap: a Jupiter route signed in your own wallet via Mobile Wallet Adapter / Seeker Connect.
+5. **Watch** tokens with live prices. **Sign in with Solana** to unlock Seeker Genesis Token and SKR perks.
+
+## Repo layout
+
+| Path | What |
+|---|---|
+| `mobile/` | Expo / React Native app (Uniwind + HeroUI Native, Seeker Connect, MWA) |
+| `proxy/` | Cloudflare Worker that holds the CoinGecko and Jupiter keys (official SDKs), scores tokens, builds swaps and verifies Seeker perks |
+| `PLAN.md` | Build plan |
+
+## Setup
+
+### Proxy (Cloudflare Worker)
+```bash
+cd proxy
+npm install
+cp .dev.vars.example .dev.vars   # add your CoinGecko key here (never commit it)
+npm run dev                      # http://localhost:8787
+npm test                         # verdict scoring tests
+```
+Deploy: `npx wrangler login`, then `npx wrangler secret put COINGECKO_API_KEY`, `npx wrangler secret put NONCE_SECRET`, then `npm run deploy`. Set `COINGECKO_PLAN = "pro"` in `wrangler.toml` for an Analyst key.
+
+### App
+```bash
+cd mobile
+npm install
+cp .env.example .env             # EXPO_PUBLIC_API_URL = your Worker URL (http://10.0.2.2:8787 for emulator + local proxy)
+npm run android                  # dev build on a device/emulator (Expo Go is not supported)
+npm test
+```
+To test the wallet flow on an emulator, install **Fake Wallet** from the [Mobile Wallet Adapter releases](https://github.com/solana-mobile/mobile-wallet-adapter/releases).
+
+APK: `eas build -p android --profile preview` (or add `--local`).
+
+## How CoinGecko API is used
+
+All calls go through the proxy using the official [`@coingecko/coingecko-typescript`](https://github.com/coingecko/coingecko-typescript) SDK, so the key never ships in the APK. Network: `solana`.
+
+| Feature | Endpoint |
+|---|---|
+| Mint / freeze authority, honeypot, top-10 holder share, holder count, dev holding, GT score, launchpad, socials | `GET /onchain/networks/solana/tokens/{address}/info` |
+| Price, FDV, liquidity, 24h volume, top pools (pool age, 1h buys/sells, price change) | `GET /onchain/networks/solana/tokens/{address}?include=top_pools` |
+| Largest single wallet (excluding pools) | `GET /onchain/networks/solana/tokens/{address}/top_holders` (Analyst) |
+| 7-day holder trend | `GET /onchain/networks/solana/tokens/{address}/holders_chart` (Analyst) |
+| 1h sell vs buy volume | `GET /onchain/networks/solana/pools/{pool}/trades` |
+| 24h chart | `GET /onchain/networks/solana/pools/{pool}/ohlcv/hour` |
+| Watchlist prices | `GET /onchain/simple/networks/solana/token_price/{addresses}` |
+| Resolve shared addresses / pool links | `GET /onchain/networks/solana/tokens/multi/{addresses}`, `/pools/multi/{addresses}` |
+| `$TICKER` search | `GET /onchain/search/pools?network=solana` |
+
+Data is attributed on every screen: "On-chain data provided by GeckoTerminal · Powered by CoinGecko API".
+
+## How Solana Mobile is used
+
+- **Seeker Connect + Mobile Wallet Adapter** (`@solana-mobile/seeker-connect-react-native`): connect, Sign in with Solana, sign transactions. Works with Seed Vault on Seeker and any MWA wallet (Solflare, Jupiter Mobile, Fake Wallet).
+- **One-tap buy**: the proxy gets a quote and builds the swap with the official Jupiter SDK (`@jup-ag/api`, Swap API v1); the wallet signs and sends it via MWA (`signAndSendTransactions`).
+- **Seeker Genesis Token**: verified server-side after SIWS with `@solana-mobile/skr-genesis-token`. Holders get unlimited watchlist slots and priority alerts.
+- **SKR**: balance of mint `SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3` unlocks 25 watchlist slots and a badge.
+- **Android share sheet**: native share intent (text and images) with on-device ML Kit OCR.
+
+## Not financial advice
+Signals are automated and can be wrong.

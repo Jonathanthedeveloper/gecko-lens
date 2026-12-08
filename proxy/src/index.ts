@@ -1,0 +1,142 @@
+// Gecko Lens API (Cloudflare Worker). Fixed routes only: no generic pass-through to CoinGecko.
+import { CgError, prices, resolveCandidates, scanToken, type CgEnv } from './coingecko'
+import { buildSwap, quote, type JupEnv } from './jupiter'
+import { createNonce, seekerStatus, verifySignIn, type SeekerEnv } from './seeker'
+import type { QuoteResponse } from '@jup-ag/api'
+
+interface Env extends CgEnv, SeekerEnv, JupEnv {
+  RATE_LIMITER?: { limit(opts: { key: string }): Promise<{ success: boolean }> }
+}
+
+const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
+
+// Best-effort per-isolate cache so a viral token shared by many people costs one CoinGecko fan-out.
+const cache = new Map<string, { until: number; value: unknown }>()
+async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
+  const hit = cache.get(key)
+  if (hit && hit.until > Date.now()) return hit.value as T
+  const value = await fn()
+  cache.set(key, { until: Date.now() + ttlMs, value })
+  if (cache.size > 500) cache.delete(cache.keys().next().value!)
+  return value
+}
+
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8' } })
+const fail = (status: number, error: string) => json({ error }, status)
+
+export default {
+  async fetch(req: Request, env: Env): Promise<Response> {
+    const url = new URL(req.url)
+    const path = url.pathname
+
+    if (path === '/' || path === '/health') return json({ ok: true, plan: env.COINGECKO_PLAN ?? 'demo' })
+
+    if (env.RATE_LIMITER) {
+      const ip = req.headers.get('cf-connecting-ip') ?? 'anon'
+      const { success } = await env.RATE_LIMITER.limit({ key: ip })
+      if (!success) return fail(429, 'Too many requests, slow down a little.')
+    }
+
+    try {
+      // GET /v1/scan/:mint → verdict + stats + chart
+      let m = path.match(/^\/v1\/scan\/([^/]+)$/)
+      if (m && req.method === 'GET') {
+        const mint = m[1]
+        if (!BASE58.test(mint)) return fail(400, 'That is not a Solana address.')
+        return json(await cached(`scan:${mint}`, 30_000, () => scanToken(env, mint)))
+      }
+
+      // POST /v1/resolve { addresses?: string[], query?: string } → token candidates
+      if (path === '/v1/resolve' && req.method === 'POST') {
+        const body = (await req.json()) as { addresses?: string[]; query?: string }
+        const addresses = (body.addresses ?? []).filter((a) => BASE58.test(a))
+        const query = body.query?.trim().slice(0, 40) || undefined
+        if (!addresses.length && !query) return fail(400, 'Nothing to look up.')
+        const key = `resolve:${addresses.sort().join(',')}:${query ?? ''}`
+        return json({ candidates: await cached(key, 60_000, () => resolveCandidates(env, addresses, query)) })
+      }
+
+      // GET /v1/prices?mints=a,b,c → { [mint]: { priceUsd, change24hPct } }
+      if (path === '/v1/prices' && req.method === 'GET') {
+        const mints = (url.searchParams.get('mints') ?? '').split(',').filter((a) => BASE58.test(a))
+        const key = `prices:${[...mints].sort().join(',')}`
+        return json({ prices: await cached(key, 15_000, () => prices(env, mints)) })
+      }
+
+      // GET /v1/swap/quote?inputMint&outputMint&amount[&slippageBps] → Jupiter quote (no wallet needed)
+      if (path === '/v1/swap/quote' && req.method === 'GET') {
+        const p = url.searchParams
+        for (const k of ['inputMint', 'outputMint']) if (!BASE58.test(p.get(k) ?? '')) return fail(400, `Bad ${k}`)
+        if (!/^\d+$/.test(p.get('amount') ?? '')) return fail(400, 'Bad amount')
+        const slippage = Number(p.get('slippageBps') ?? 100)
+        return json(
+          await jupiterCall(() =>
+            quote(env, {
+              inputMint: p.get('inputMint')!,
+              outputMint: p.get('outputMint')!,
+              amount: Number(p.get('amount')),
+              slippageBps: Number.isFinite(slippage) ? Math.min(Math.max(slippage, 10), 1000) : 100,
+            }),
+          ),
+        )
+      }
+
+      // POST /v1/swap/build { userPublicKey, quoteResponse } → unsigned base64 transaction for the wallet to sign and send
+      if (path === '/v1/swap/build' && req.method === 'POST') {
+        const body = (await req.json()) as { userPublicKey?: string; quoteResponse?: QuoteResponse }
+        if (!BASE58.test(body.userPublicKey ?? '') || !body.quoteResponse) return fail(400, 'Missing wallet or quote')
+        return json(await jupiterCall(() => buildSwap(env, body.userPublicKey!, body.quoteResponse!)))
+      }
+
+      // GET /v1/auth/nonce → fields for the Sign in with Solana payload
+      if (path === '/v1/auth/nonce' && req.method === 'GET') return json(await createNonce(env))
+
+      // POST /v1/seeker/verify { address, signedMessage, signature } (base64) → SGT + SKR status
+      if (path === '/v1/seeker/verify' && req.method === 'POST') {
+        const body = (await req.json()) as { address: string; signedMessage: string; signature: string }
+        if (!BASE58.test(body.address ?? '')) return fail(400, 'Bad address')
+        const owner = await verifySignIn(env, body).catch((e: Error) => {
+          throw new HttpError(401, e.message)
+        })
+        return json(await seekerStatus(env, owner))
+      }
+
+      return fail(404, 'Not found')
+    } catch (e) {
+      if (e instanceof HttpError) return fail(e.status, e.message)
+      if (e instanceof CgError) {
+        if (e.status === 404) return fail(404, 'CoinGecko has no Solana token at that address.')
+        if (e.status === 429) return fail(503, 'Data provider is busy, try again in a few seconds.')
+        console.error('coingecko', e.status, e.message.slice(0, 300))
+        return fail(502, 'Could not reach CoinGecko.')
+      }
+      console.error(e)
+      return fail(500, 'Something went wrong.')
+    }
+  },
+}
+
+class HttpError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message)
+  }
+}
+
+/** Jupiter SDK errors carry the HTTP response; surface its message to the app. */
+async function jupiterCall<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn()
+  } catch (e: any) {
+    const res: Response | undefined = e?.response
+    let message = 'No route found for this token right now.'
+    if (res) {
+      const body = (await res.json().catch(() => null)) as { error?: string; errorCode?: string } | null
+      if (body?.error) message = body.error
+    }
+    throw new HttpError(res?.status === 429 ? 503 : 422, message)
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "gecko-lens-api",
+  "version": "1.0.0",
+  "description": "Gecko Lens proxy: holds the CoinGecko API key, scores tokens, proxies Jupiter and Seeker checks.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "type": "module",
+  "dependencies": {
+    "@coingecko/coingecko-typescript": "^9.1.0",
+    "@jup-ag/api": "^6.0.48",
+    "@solana-mobile/skr-genesis-token": "^1.0.1",
+    "@solana/kit": "^8.6.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261207.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.171.1"
+  },
+  "private": true
+}

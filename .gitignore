@@ -1,0 +1,10 @@
+.DS_Store
+node_modules/
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+.dev.vars
+*.jks
+*.keystore
+!debug.keystore

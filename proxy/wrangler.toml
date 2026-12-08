@@ -1,0 +1,21 @@
+name = "gecko-lens-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# "pro" uses https://pro-api.coingecko.com (Analyst key), "demo" uses https://api.coingecko.com (Demo key).
+COINGECKO_PLAN = "demo"
+SIWS_DOMAIN = "geckolens.app"
+
+# Per-IP limit so nobody can burn our CoinGecko credits through the proxy.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }
+
+# Secrets (never in this file): set with `npx wrangler secret put <NAME>`, or locally in .dev.vars
+#   COINGECKO_API_KEY   CoinGecko Demo or Analyst key
+#   NONCE_SECRET        any long random string (signs sign-in nonces)
+#   JUPITER_API_KEY     optional, from developers.jup.ag/portal
+#   RPC_URL             optional mainnet RPC (defaults to the public endpoint)
