@@ -2,6 +2,7 @@
 import { CgError, prices, resolveCandidates, scanToken, type CgEnv } from './coingecko'
 import { buildSwap, quote, type JupEnv } from './jupiter'
 import { createNonce, seekerStatus, verifySignIn, type SeekerEnv } from './seeker'
+import { html, PRIVACY_HTML, TERMS_HTML } from './legal'
 import { X_STATUS_URL, xPostText } from './x'
 import type { QuoteResponse } from '@jup-ag/api'
 
@@ -34,6 +35,8 @@ export default {
     const path = url.pathname
 
     if (path === '/' || path === '/health') return json({ ok: true, plan: env.COINGECKO_PLAN ?? 'demo' })
+    if (path === '/privacy') return html(PRIVACY_HTML)
+    if (path === '/terms') return html(TERMS_HTML)
 
     if (env.RATE_LIMITER) {
       const ip = req.headers.get('cf-connecting-ip') ?? 'anon'

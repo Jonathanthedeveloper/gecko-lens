@@ -11,7 +11,7 @@ import { BrandMark } from '@/components/ui/brand-mark'
 import { SectionTitle } from '@/components/ui/section-title'
 import { AlertsCard } from '@/features/alerts/components/alerts-card'
 import { BUY_AMOUNTS } from '@/features/swap/components/amount-picker'
-import { COINGECKO_API_URL, GECKOTERMINAL_URL } from '@/lib/config'
+import { API_URL, COINGECKO_API_URL, GECKOTERMINAL_URL } from '@/lib/config'
 import { type Appearance, usePreferencesStore } from '@/stores/preferences'
 import { useRecentsStore } from '@/stores/recents'
 
@@ -20,6 +20,8 @@ const LINKS: { icon: keyof typeof Ionicons.glyphMap; title: string; url: string 
   { icon: 'analytics-outline', title: 'GeckoTerminal', url: GECKOTERMINAL_URL },
   { icon: 'code-slash-outline', title: 'CoinGecko API', url: COINGECKO_API_URL },
   { icon: 'swap-horizontal-outline', title: 'Jupiter', url: 'https://jup.ag' },
+  { icon: 'lock-closed-outline', title: 'Privacy policy', url: `${API_URL}/privacy` },
+  { icon: 'document-text-outline', title: 'Terms of use', url: `${API_URL}/terms` },
 ]
 
 export default function SettingsScreen() {
