@@ -62,7 +62,7 @@ export default function OnboardingScreen() {
               {i === 0 ? (
                 <BrandMark size={160} tile />
               ) : (
-                <View className="h-40 w-40 items-center justify-center rounded-[48px] bg-accent/15">
+                <View className="h-40 w-40 items-center justify-center rounded-3xl bg-accent/15">
                   <Ionicons name={p.icon!} size={72} color={accent} />
                 </View>
               )}

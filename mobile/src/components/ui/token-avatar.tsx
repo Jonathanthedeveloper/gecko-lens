@@ -14,7 +14,7 @@ export function TokenAvatar({
 }) {
   const hasImage = !!uri && !uri.includes('missing')
   return (
-    <Avatar size={SIZE[size]} color="accent" variant="soft" alt={symbol}>
+    <Avatar size={SIZE[size]} color="accent" variant="soft" alt={symbol} className="rounded-full">
       {hasImage ? <Avatar.Image source={{ uri }} /> : null}
       <Avatar.Fallback>{symbol.replace(/^\$/, '').slice(0, 2).toUpperCase()}</Avatar.Fallback>
     </Avatar>

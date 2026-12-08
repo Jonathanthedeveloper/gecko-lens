@@ -65,7 +65,7 @@ export function WalletCard() {
   return (
     <Card className="gap-4">
       <View className="flex-row items-center gap-3">
-        <Avatar size="md" color="accent" variant="soft" alt="Wallet">
+        <Avatar size="md" color="accent" variant="soft" alt="Wallet" className="rounded-full">
           <Avatar.Fallback>
             <Ionicons name="wallet" size={18} color={muted} />
           </Avatar.Fallback>

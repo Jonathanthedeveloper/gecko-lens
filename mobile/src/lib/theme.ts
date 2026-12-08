@@ -10,18 +10,18 @@ export const BRAND = {
 
 export const THEME = {
   light: {
-    background: '#F4F6F0',
+    background: '#F5F5F6',
     surface: '#FFFFFF',
-    foreground: '#0C1410',
-    border: '#DCE3D4',
+    foreground: '#111113',
+    border: '#E3E3E7',
     accent: '#3D8B1F',
     danger: '#E0434B',
   },
   dark: {
-    background: '#090E0B',
-    surface: '#121A15',
-    foreground: '#EEF5EA',
-    border: '#1F2B23',
+    background: '#0A0A0B',
+    surface: '#141416',
+    foreground: '#F2F2F3',
+    border: '#232327',
     accent: '#B4F03C',
     danger: '#FF6369',
   },

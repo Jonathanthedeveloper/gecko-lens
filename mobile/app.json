@@ -44,9 +44,9 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 120,
           "resizeMode": "contain",
-          "backgroundColor": "#F4F6F0",
+          "backgroundColor": "#F5F5F6",
           "dark": {
-            "backgroundColor": "#090E0B"
+            "backgroundColor": "#0A0A0B"
           }
         }
       ],
@@ -102,7 +102,7 @@
       "reactCompiler": true,
       "typedRoutes": true
     },
-    "backgroundColor": "#F4F6F0",
+    "backgroundColor": "#F5F5F6",
     "primaryColor": "#3D8B1F"
   }
 }

@@ -15,10 +15,10 @@ export interface WidgetRow {
 }
 
 const C = {
-  bg: '#0C1410',
-  card: '#121A15',
-  text: '#EAF2E4',
-  muted: '#8A9A8E',
+  bg: '#0A0A0B',
+  card: '#141416',
+  text: '#F2F2F3',
+  muted: '#8E8E96',
   lime: '#B4F03C',
 } as const satisfies Record<string, HexColor>
 

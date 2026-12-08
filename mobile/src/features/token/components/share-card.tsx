@@ -9,14 +9,14 @@ import { VERDICT } from '../verdict'
 
 // Fixed brand palette: the card looks the same whatever theme the sharer uses.
 const C = {
-  bg: '#0C1410',
-  card: '#121A15',
-  line: '#1F2A23',
-  text: '#EAF2E4',
-  muted: '#8A9A8E',
+  bg: '#0A0A0B',
+  card: '#141416',
+  line: '#232327',
+  text: '#F2F2F3',
+  muted: '#8E8E96',
   lime: '#B4F03C',
-  tone: { danger: '#FF6369', warning: '#F5B83D', success: '#3DD68C', default: '#8A9A8E' },
-  dot: { red: '#FF6369', amber: '#F5B83D', green: '#3DD68C', unknown: '#8A9A8E' },
+  tone: { danger: '#FF6369', warning: '#F5B83D', success: '#3DD68C', default: '#8E8E96' },
+  dot: { red: '#FF6369', amber: '#F5B83D', green: '#3DD68C', unknown: '#8E8E96' },
 }
 
 export const SHARE_CARD_WIDTH = 360
