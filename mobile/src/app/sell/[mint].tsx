@@ -1,7 +1,18 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { Alert, Button, Card, Separator, Skeleton, Spinner, TagGroup, useThemeColor } from 'heroui-native'
+import {
+  Alert,
+  Button,
+  Card,
+  FieldError,
+  InputGroup,
+  Separator,
+  Skeleton,
+  Spinner,
+  TagGroup,
+  useThemeColor,
+} from 'heroui-native'
 import { useEffect, useState } from 'react'
 import { Linking, Text, View } from 'react-native'
 import { PageHeader } from '@/components/layout/page-header'
@@ -9,10 +20,11 @@ import { SafeAreaView } from '@/components/layout/safe-area-view'
 import { Screen } from '@/components/layout/screen'
 import { useSeekerWallet } from '@/components/providers/seeker-wallet-provider'
 import { EmptyState } from '@/components/ui/empty-state'
-import { sellAmount, useBuy, useSellQuote } from '@/features/purchase/hooks'
+import { parseTokenAmount, sellAmount, useBuy, useSellQuote } from '@/features/purchase/hooks'
 import { useTokenBalance } from '@/features/wallet/hooks'
 
 const PERCENTS = [25, 50, 100]
+const CUSTOM = 'custom'
 
 function tokens(n: number) {
   if (n >= 1e6) return `${(n / 1e6).toFixed(2)}M`
@@ -27,10 +39,20 @@ export default function SellScreen() {
   const qc = useQueryClient()
   const owner = useSeekerWallet().account?.address
   const accentForeground = useThemeColor('accent-foreground')
-  const [pct, setPct] = useState(100)
+  const [pct, setPct] = useState<number | typeof CUSTOM>(100)
+  const [text, setText] = useState('')
   const balance = useTokenBalance(owner, mint)
-  const raw = balance.data ? sellAmount(balance.data.rawAmount, pct) : null
-  const quote = useSellQuote(mint, raw)
+  const custom = pct === CUSTOM
+  const raw = !balance.data
+    ? null
+    : custom
+      ? parseTokenAmount(text, balance.data.decimals, balance.data.rawAmount)
+      : sellAmount(balance.data.rawAmount, pct)
+  const invalid = custom && text.trim().length > 0 && raw == null
+  // Typing a custom amount shouldn't fire a quote per keystroke.
+  const quotedRaw = useDebounced(raw, custom ? 400 : 0)
+  const settled = quotedRaw === raw
+  const quote = useSellQuote(mint, quotedRaw)
   const { phase, buy: sell, busy, connected } = useBuy(quote.refetch)
   useEffect(() => {
     if (phase.kind === 'done') qc.invalidateQueries({ queryKey: ['wallet-health'] })
@@ -77,7 +99,7 @@ export default function SellScreen() {
   }
 
   const empty = balance.data && balance.data.rawAmount === '0'
-  const amount = balance.data ? (balance.data.amount * pct) / 100 : null
+  const amount = balance.data && raw != null ? Number(raw) / 10 ** balance.data.decimals : null
   const solOut = quote.data ? Number(quote.data.outAmount) / 1e9 : null
   const impactPct = quote.data ? Math.abs(Number(quote.data.priceImpactPct) * 100) : null
   const label =
@@ -87,7 +109,11 @@ export default function SellScreen() {
         ? 'Preparing sale…'
         : phase.kind === 'signing'
           ? 'Approve in your wallet…'
-          : `Sell ${pct}% of ${symbol}`
+          : custom
+            ? amount != null
+              ? `Sell ${tokens(amount)} ${symbol}`
+              : 'Enter an amount'
+            : `Sell ${pct === 100 ? 'all' : `${pct}%`} of ${symbol}`
 
   return (
     <Screen
@@ -95,7 +121,11 @@ export default function SellScreen() {
       header={header}
       footer={
         <SafeAreaView edges={['bottom']} className="gap-2 border-t border-border bg-background px-5 pt-3">
-          <Button size="lg" isDisabled={!quote.data || busy || !!empty} onPress={() => quote.data && sell(quote.data)}>
+          <Button
+            size="lg"
+            isDisabled={!quote.data || !settled || raw == null || busy || !!empty}
+            onPress={() => quote.data && sell(quote.data)}
+          >
             {busy ? (
               <Spinner size="sm" color={accentForeground} />
             ) : (
@@ -118,7 +148,7 @@ export default function SellScreen() {
           selectedKeys={new Set([String(pct)])}
           onSelectionChange={(keys) => {
             const key = [...keys][0]
-            if (key != null) setPct(Number(key))
+            if (key != null) setPct(key === CUSTOM ? CUSTOM : Number(key))
           }}
         >
           <TagGroup.List>
@@ -127,8 +157,35 @@ export default function SellScreen() {
                 {p === 100 ? 'All' : `${p}%`}
               </TagGroup.Item>
             ))}
+            <TagGroup.Item id={CUSTOM}>Custom</TagGroup.Item>
           </TagGroup.List>
         </TagGroup>
+        {custom && balance.data ? (
+          <View className="gap-1">
+            <InputGroup>
+              <InputGroup.Input
+                autoFocus
+                value={text}
+                placeholder="0"
+                keyboardType="decimal-pad"
+                inputMode="decimal"
+                returnKeyType="done"
+                isInvalid={invalid}
+                accessibilityLabel={`Amount of ${symbol} to sell`}
+                className="font-display-semibold text-lg"
+                onChangeText={setText}
+              />
+              <InputGroup.Suffix>
+                <Button size="sm" variant="ghost" onPress={() => setText(String(balance.data!.amount))}>
+                  <Button.Label>Max</Button.Label>
+                </Button>
+              </InputGroup.Suffix>
+            </InputGroup>
+            <FieldError isInvalid={invalid}>
+              Enter up to {tokens(balance.data.amount)} {symbol}, with at most {balance.data.decimals} decimals.
+            </FieldError>
+          </View>
+        ) : null}
       </View>
 
       <Card className="gap-3">
@@ -144,7 +201,7 @@ export default function SellScreen() {
             <Separator />
             <Row
               label="You get about"
-              value={quote.isLoading ? '…' : solOut != null ? `${solOut.toFixed(4)} SOL` : '—'}
+              value={quote.isLoading || !settled ? '…' : solOut != null ? `${solOut.toFixed(4)} SOL` : '—'}
             />
             <Row label="Price impact" value={impactPct != null ? `${impactPct.toFixed(2)}%` : '—'} />
           </>
@@ -193,4 +250,18 @@ function Row({ label, value }: { label: string; value: string }) {
       <Text className="text-[15px] font-semibold text-foreground">{value}</Text>
     </View>
   )
+}
+
+/** `value`, but only after it has stopped changing for `ms`. */
+function useDebounced<T>(value: T, ms: number): T {
+  const [v, setV] = useState(value)
+  useEffect(() => {
+    if (ms === 0) {
+      setV(value)
+      return
+    }
+    const t = setTimeout(() => setV(value), ms)
+    return () => clearTimeout(t)
+  }, [value, ms])
+  return ms === 0 ? value : v
 }

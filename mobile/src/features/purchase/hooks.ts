@@ -11,6 +11,8 @@ import { walletErrorMessage } from '@/lib/wallet-errors'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { SwapQuote } from './types'
 
+export { parseTokenAmount, sellAmount } from './amounts'
+
 export type BuyPhase =
   | { kind: 'idle' }
   | { kind: 'connecting' | 'building' | 'signing' }
@@ -73,12 +75,6 @@ export function useBuy(refetchQuote: () => Promise<{ data?: SwapQuote }>) {
 
   const busy = phase.kind === 'connecting' || phase.kind === 'building' || phase.kind === 'signing'
   return { phase, setPhase, buy, busy, connected: !!wallet.account }
-}
-
-/** Raw token amount for `pct` percent of a balance; 100% sells everything, with no rounding dust left. */
-export function sellAmount(rawBalance: string, pct: number): string {
-  const raw = BigInt(rawBalance)
-  return pct >= 100 ? raw.toString() : ((raw * BigInt(Math.round(pct))) / 100n).toString()
 }
 
 /** Jupiter quote for selling `rawAmount` of `mint` back to SOL. */
