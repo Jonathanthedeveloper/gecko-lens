@@ -41,7 +41,7 @@ export const api = {
     request<{
       prices: Record<string, { priceUsd: number | null; change24hPct: number | null; liquidityUsd?: number | null }>
     }>(`/v1/prices?mints=${mints.join(',')}${opts.liquidity ? '&liquidity=1' : ''}`).then((r) => r.prices),
-  radar: () => request<Radar>('/v1/radar'),
+  radar: (page = 1) => request<Radar>(`/v1/radar?page=${page}`),
   walletHealth: (owner: string) => request<WalletHealth>(`/v1/wallet/${owner}/health`),
   tokenBalance: (owner: string, mint: string) => request<TokenBalance>(`/v1/wallet/${owner}/balance/${mint}`),
   skrName: (owner: string) => request<{ domain: string | null }>(`/v1/skr/${owner}`).then((r) => r.domain),

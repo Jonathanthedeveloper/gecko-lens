@@ -11,6 +11,8 @@ type ScreenProps = PropsWithChildren<{
   className?: string
   refreshing?: boolean
   onRefresh?: () => void
+  /** Called when the user scrolls within ~one screen of the bottom (for loading more). */
+  onEndReached?: () => void
 }>
 
 /** Page shell: safe area, themed background, optional sticky header/footer and pull-to-refresh. */
@@ -23,6 +25,7 @@ export function Screen({
   className,
   refreshing,
   onRefresh,
+  onEndReached,
 }: ScreenProps) {
   return (
     <SafeAreaView edges={edges ?? ['top']} className="flex-1 bg-background">
@@ -32,6 +35,15 @@ export function Screen({
           className="flex-1"
           contentContainerClassName={cn('gap-5 px-5 pb-12 pt-2', className)}
           keyboardShouldPersistTaps="handled"
+          scrollEventThrottle={100}
+          onScroll={
+            onEndReached
+              ? ({ nativeEvent: { layoutMeasurement, contentOffset, contentSize } }) => {
+                  if (layoutMeasurement.height + contentOffset.y >= contentSize.height - layoutMeasurement.height)
+                    onEndReached()
+                }
+              : undefined
+          }
           showsVerticalScrollIndicator={false}
           refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
         >

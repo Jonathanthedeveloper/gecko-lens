@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router'
-import { Button, Chip, ListGroup, Separator, Skeleton } from 'heroui-native'
+import { Button, Chip, ListGroup, Separator, Skeleton, Spinner, useThemeColor } from 'heroui-native'
 import { Fragment } from 'react'
 import { Text, View } from 'react-native'
 import { PageHeader } from '@/components/layout/page-header'
@@ -12,24 +12,30 @@ import { useRadar } from '@/features/radar/hooks'
 
 export default function RadarScreen() {
   const router = useRouter()
-  const { data, isLoading, error, refetch, isRefetching } = useRadar()
+  const { items, counts, isLoading, error, refetch, isRefetching, fetchNextPage, hasNextPage, isFetchingNextPage } =
+    useRadar()
+  const accent = useThemeColor('accent')
+  const loadMore = () => {
+    if (hasNextPage && !isFetchingNextPage && !error) fetchNextPage()
+  }
 
   return (
     <Screen
       refreshing={isRefetching}
       onRefresh={refetch}
+      onEndReached={loadMore}
       header={<PageHeader large title="New launches" subtitle="Newest Solana pools, checked as they appear" />}
     >
-      {data ? (
+      {items.length ? (
         <View className="flex-row gap-2">
           <Chip variant="soft" color="danger">
-            <Chip.Label>{data.counts.avoid} avoid</Chip.Label>
+            <Chip.Label>{counts.avoid} avoid</Chip.Label>
           </Chip>
           <Chip variant="soft" color="warning">
-            <Chip.Label>{data.counts.caution} caution</Chip.Label>
+            <Chip.Label>{counts.caution} caution</Chip.Label>
           </Chip>
           <Chip variant="soft" color="success">
-            <Chip.Label>{data.counts.ok} look OK</Chip.Label>
+            <Chip.Label>{counts.ok} look OK</Chip.Label>
           </Chip>
         </View>
       ) : null}
@@ -49,7 +55,7 @@ export default function RadarScreen() {
             </Fragment>
           ))}
         </ListGroup>
-      ) : error ? (
+      ) : error && !items.length ? (
         <EmptyState
           icon="cloud-offline-outline"
           title="Couldn't load launches"
@@ -60,17 +66,30 @@ export default function RadarScreen() {
             </Button>
           }
         />
-      ) : data?.items.length ? (
+      ) : items.length ? (
         <>
           <SectionTitle>Just launched</SectionTitle>
           <ListGroup>
-            {data.items.map((item, i) => (
+            {items.map((item, i) => (
               <Fragment key={item.mint}>
                 {i ? <Separator className="mx-4" /> : null}
                 <RadarRow item={item} onPress={() => router.push(`/token/${item.mint}`)} />
               </Fragment>
             ))}
           </ListGroup>
+          {isFetchingNextPage ? (
+            <View className="items-center py-2">
+              <Spinner size="sm" color={accent} />
+            </View>
+          ) : error ? (
+            <Button variant="ghost" onPress={() => fetchNextPage()}>
+              <Button.Label>Couldn't load more. Try again</Button.Label>
+            </Button>
+          ) : hasNextPage ? null : (
+            <Text className="px-1 text-center text-xs text-muted">
+              That's every new pool CoinGecko lists right now.
+            </Text>
+          )}
           <Text className="px-1 text-xs leading-4 text-muted">
             Most brand-new tokens fail. A verdict here is a first look at thin data, not a green light.
           </Text>

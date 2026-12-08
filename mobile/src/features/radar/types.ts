@@ -20,5 +20,8 @@ export interface RadarItem {
 export interface Radar {
   items: RadarItem[]
   counts: { avoid: number; caution: number; ok: number }
+  page: number
+  /** False on the last page the proxy can serve. */
+  hasMore: boolean
   fetchedAt: string
 }
