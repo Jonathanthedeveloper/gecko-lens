@@ -1,7 +1,7 @@
 import { API_URL } from './config'
 import type { Candidate } from '@/features/scan/types'
 import type { SeekerStatus } from '@/features/seeker/types'
-import type { SwapQuote } from '@/features/swap/types'
+import type { SwapQuote } from '@/features/purchase/types'
 import type { ScanResult } from '@/features/token/types'
 
 export class ApiError extends Error {

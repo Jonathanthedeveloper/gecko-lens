@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import * as Haptics from 'expo-haptics'
 import { toUint8Array } from 'js-base64'
 import { useState } from 'react'
 import { useSeekerWallet } from '@/components/providers/seeker-wallet-provider'
@@ -17,7 +18,7 @@ export type BuyPhase =
   | { kind: 'error'; message: string }
 
 /** Jupiter quote for `sol` SOL → `mint`; no wallet needed. Refreshes every 15s while mounted. */
-export function useSwapQuote(mint: string, sol: number) {
+export function usePurchaseQuote(mint: string, sol: number | null) {
   const slippageBps = usePreferencesStore((s) => s.slippageBps)
   return useQuery({
     queryKey: ['quote', mint, sol, slippageBps],
@@ -25,12 +26,12 @@ export function useSwapQuote(mint: string, sol: number) {
       api.swapQuote({
         inputMint: SOL_MINT,
         outputMint: mint,
-        amount: String(Math.round(sol * 1e9)),
+        amount: String(Math.round((sol ?? 0) * 1e9)),
         slippageBps: String(slippageBps),
       }),
     refetchInterval: 15_000,
     retry: false,
-    enabled: sol > 0,
+    enabled: sol != null && sol > 0,
   })
 }
 
@@ -61,6 +62,9 @@ export function useBuy(refetchQuote: () => Promise<{ data?: SwapQuote }>) {
       const { swapTransaction } = await api.swapBuild(account.address, fresh.data ?? current)
       setPhase({ kind: 'signing' })
       const signature = await wallet.signAndSendTransaction(toUint8Array(swapTransaction))
+      if (usePreferencesStore.getState().haptics) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
+      }
       setPhase({ kind: 'done', signature })
     } catch (e) {
       setPhase({ kind: 'error', message: walletErrorMessage(e) })

@@ -23,6 +23,6 @@
     <rect x="84" y="446" width="132" height="44" rx="22" fill="#FF6369" fill-opacity="0.16"/><text x="150" y="476" text-anchor="middle" font-size="22" font-weight="600" fill="#FF6369">Avoid</text>
     <rect x="230" y="446" width="150" height="44" rx="22" fill="#F5B83D" fill-opacity="0.16"/><text x="305" y="476" text-anchor="middle" font-size="22" font-weight="600" fill="#F5B83D">Caution</text>
     <rect x="394" y="446" width="166" height="44" rx="22" fill="#3DD68C" fill-opacity="0.16"/><text x="477" y="476" text-anchor="middle" font-size="22" font-weight="600" fill="#3DD68C">Looks OK</text>
-    <text x="84" y="552" font-size="20" fill="#5B6B5F">Data: CoinGecko · Swaps: Jupiter</text>
+    <text x="84" y="552" font-size="20" fill="#5B6B5F">Data: CoinGecko · Purchases: Jupiter</text>
   </g>
 </svg>

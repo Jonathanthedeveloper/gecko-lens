@@ -29,8 +29,8 @@ export function QuoteSummary({ symbol, loading, error, summary }: Props) {
         <>
           <Separator />
           <Row k="Price impact" v={`${summary.impactPct.toFixed(2)}%`} warn={summary.impactPct > 3} />
-          <Row k="Max slippage" v={`${summary.slippagePct.toFixed(1)}%`} />
-          {summary.route ? <Row k="Route" v={summary.route} /> : null}
+          <Row k="Price protection" v={`${summary.slippagePct.toFixed(1)}%`} />
+          {summary.route ? <Row k="Best price via" v={summary.route} /> : null}
         </>
       ) : null}
     </Surface>

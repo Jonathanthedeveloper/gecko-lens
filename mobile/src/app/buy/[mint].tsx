@@ -1,15 +1,16 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Alert, Button, Spinner, useThemeColor } from 'heroui-native'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Linking, Text, View } from 'react-native'
 import { SafeAreaView } from '@/components/layout/safe-area-view'
 import { PageHeader } from '@/components/layout/page-header'
 import { Screen } from '@/components/layout/screen'
 import { EmptyState } from '@/components/ui/empty-state'
-import { AmountPicker } from '@/features/swap/components/amount-picker'
-import { QuoteSummary } from '@/features/swap/components/quote-summary'
-import { useBuy, useQuoteSummary, useSwapQuote } from '@/features/swap/hooks'
+import { Reveal } from '@/components/ui/motion'
+import { AmountPicker } from '@/features/purchase/components/amount-picker'
+import { QuoteSummary } from '@/features/purchase/components/quote-summary'
+import { useBuy, useQuoteSummary, usePurchaseQuote } from '@/features/purchase/hooks'
 import type { Verdict } from '@/features/token/types'
 import { VERDICT } from '@/features/token/verdict'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -18,8 +19,10 @@ export default function BuyScreen() {
   const { mint, symbol, verdict } = useLocalSearchParams<{ mint: string; symbol: string; verdict: Verdict }>()
   const router = useRouter()
   const accentForeground = useThemeColor('accent-foreground')
-  const [amount, setAmount] = useState(usePreferencesStore.getState().defaultBuySol)
-  const quote = useSwapQuote(mint, amount)
+  const [amount, setAmount] = useState<number | null>(usePreferencesStore.getState().defaultBuySol)
+  const quotedAmount = useDebounced(amount, 400)
+  const quote = usePurchaseQuote(mint, quotedAmount)
+  const settled = quotedAmount === amount
   const summary = useQuoteSummary(mint, quote.data)
   const { phase, setPhase, buy, busy, connected } = useBuy(quote.refetch)
   const v = VERDICT[verdict ?? 'caution']
@@ -27,21 +30,23 @@ export default function BuyScreen() {
   if (phase.kind === 'done') {
     return (
       <Screen edges={['top', 'bottom']} header={<PageHeader back="close" title={`Buy ${symbol}`} />}>
-        <EmptyState
-          icon="checkmark-done"
-          title="Swap sent"
-          description="Your wallet submitted the transaction. It usually confirms in a few seconds."
-          action={
-            <View className="gap-2">
-              <Button onPress={() => router.back()}>
-                <Button.Label>Done</Button.Label>
-              </Button>
-              <Button variant="secondary" onPress={() => Linking.openURL(`https://solscan.io/tx/${phase.signature}`)}>
-                <Button.Label>View on Solscan</Button.Label>
-              </Button>
-            </View>
-          }
-        />
+        <Reveal>
+          <EmptyState
+            icon="checkmark-done"
+            title="Purchase sent"
+            description="Your wallet submitted the transaction. It usually confirms in a few seconds."
+            action={
+              <View className="gap-2">
+                <Button onPress={() => router.back()}>
+                  <Button.Label>Done</Button.Label>
+                </Button>
+                <Button variant="secondary" onPress={() => Linking.openURL(`https://solscan.io/tx/${phase.signature}`)}>
+                  <Button.Label>View on Solscan</Button.Label>
+                </Button>
+              </View>
+            }
+          />
+        </Reveal>
       </Screen>
     )
   }
@@ -50,23 +55,25 @@ export default function BuyScreen() {
     phase.kind === 'connecting'
       ? 'Connecting wallet…'
       : phase.kind === 'building'
-        ? 'Preparing swap…'
+        ? 'Preparing purchase…'
         : phase.kind === 'signing'
           ? 'Approve in your wallet…'
           : connected
-            ? `Buy with ${amount} SOL`
+            ? amount == null
+              ? 'Enter an amount'
+              : `Buy with ${amount} SOL`
             : 'Connect wallet & buy'
 
   return (
     <Screen
       edges={['top']}
-      header={<PageHeader back="close" title={`Buy ${symbol}`} subtitle="Solana mainnet · routed by Jupiter" />}
+      header={<PageHeader back="close" title={`Buy ${symbol}`} subtitle="Pay with SOL · best price via Jupiter" />}
       footer={
         <SafeAreaView edges={['bottom']} className="gap-2 border-t border-border bg-background px-5 pt-3">
           <Button
             size="lg"
             variant={verdict === 'avoid' ? 'danger' : 'primary'}
-            isDisabled={!quote.data || busy}
+            isDisabled={!quote.data || !settled || amount == null || busy}
             onPress={() => quote.data && buy(quote.data)}
           >
             {busy ? (
@@ -106,7 +113,7 @@ export default function BuyScreen() {
 
       <QuoteSummary
         symbol={symbol}
-        loading={quote.isLoading}
+        loading={quote.isLoading || (!settled && amount != null)}
         error={quote.error ? (quote.error as Error).message : undefined}
         summary={summary}
       />
@@ -115,11 +122,21 @@ export default function BuyScreen() {
         <Alert status="danger">
           <Alert.Indicator />
           <Alert.Content>
-            <Alert.Title>Swap not sent</Alert.Title>
+            <Alert.Title>Purchase didn’t go through</Alert.Title>
             <Alert.Description>{phase.message}</Alert.Description>
           </Alert.Content>
         </Alert>
       ) : null}
     </Screen>
   )
+}
+
+/** `value`, but only after it has stopped changing for `ms` (so typing doesn't fire a quote per keystroke). */
+function useDebounced<T>(value: T, ms: number): T {
+  const [v, setV] = useState(value)
+  useEffect(() => {
+    const t = setTimeout(() => setV(value), ms)
+    return () => clearTimeout(t)
+  }, [value, ms])
+  return v
 }
