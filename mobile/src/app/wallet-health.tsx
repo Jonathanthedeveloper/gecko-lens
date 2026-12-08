@@ -1,0 +1,128 @@
+import { useRouter } from 'expo-router'
+import { Button, Card, Chip, ListGroup, Separator, Skeleton } from 'heroui-native'
+import { Fragment } from 'react'
+import { Text, View } from 'react-native'
+import { PageHeader } from '@/components/layout/page-header'
+import { Screen } from '@/components/layout/screen'
+import { useSeekerWallet } from '@/components/providers/seeker-wallet-provider'
+import { Attribution } from '@/components/ui/attribution'
+import { EmptyState } from '@/components/ui/empty-state'
+import { SectionTitle } from '@/components/ui/section-title'
+import { HoldingRow } from '@/features/wallet/components/holding-row'
+import { useWalletHealth } from '@/features/wallet/hooks'
+import { usd } from '@/lib/format'
+
+export default function WalletHealthScreen() {
+  const router = useRouter()
+  const owner = useSeekerWallet().account?.address
+  const { data, isLoading, error, refetch, isRefetching } = useWalletHealth(owner)
+  const header = <PageHeader title="Wallet health" subtitle="Every token you hold, checked" back="back" />
+
+  if (!owner) {
+    return (
+      <Screen header={header}>
+        <EmptyState
+          icon="wallet-outline"
+          title="No wallet connected"
+          description="Connect a wallet on the Wallet tab to scan what you hold."
+          action={
+            <Button variant="secondary" onPress={() => router.navigate('/profile')}>
+              <Button.Label>Go to Wallet</Button.Label>
+            </Button>
+          }
+        />
+      </Screen>
+    )
+  }
+
+  const risky = data?.holdings.filter((h) => h.verdict === 'avoid' || h.verdict === 'caution') ?? []
+  const rest = data?.holdings.filter((h) => !risky.includes(h)) ?? []
+  const rows = (list: typeof rest) => (
+    <ListGroup>
+      {list.map((h, i) => (
+        <Fragment key={h.mint}>
+          {i ? <Separator className="mx-4" /> : null}
+          <HoldingRow
+            h={h}
+            onPress={() => router.push(`/token/${h.mint}`)}
+            onSell={() =>
+              router.push({ pathname: '/sell/[mint]', params: { mint: h.mint, symbol: h.symbol ?? 'token' } })
+            }
+          />
+        </Fragment>
+      ))}
+    </ListGroup>
+  )
+
+  return (
+    <Screen header={header} refreshing={isRefetching} onRefresh={refetch}>
+      {isLoading ? (
+        <Card className="gap-3">
+          <Skeleton className="h-8 w-1/2 rounded-md" />
+          <Skeleton className="h-4 w-3/4 rounded-md" />
+          <Skeleton className="h-4 w-2/3 rounded-md" />
+        </Card>
+      ) : error ? (
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="Couldn't scan this wallet"
+          description={(error as Error).message}
+          action={
+            <Button variant="secondary" onPress={() => refetch()}>
+              <Button.Label>Try again</Button.Label>
+            </Button>
+          }
+        />
+      ) : data ? (
+        <>
+          <Card className="gap-3">
+            <View>
+              <Text className="text-xs uppercase tracking-[1.5px] text-muted">Total value</Text>
+              <Text className="font-display text-[32px] leading-10 text-foreground">{usd(data.totalUsd)}</Text>
+              <Text className="text-sm text-muted">
+                {data.sol.amount.toFixed(3)} SOL ({usd(data.sol.valueUsd)}) plus tokens
+              </Text>
+            </View>
+            <View className="flex-row flex-wrap gap-2">
+              <Chip variant="soft" color="danger">
+                <Chip.Label>{data.counts.avoid} avoid</Chip.Label>
+              </Chip>
+              <Chip variant="soft" color="warning">
+                <Chip.Label>{data.counts.caution} caution</Chip.Label>
+              </Chip>
+              <Chip variant="soft" color="success">
+                <Chip.Label>{data.counts.ok} look OK</Chip.Label>
+              </Chip>
+            </View>
+            {data.atRiskUsd > 0 ? (
+              <Text className="text-sm leading-5 text-danger">{usd(data.atRiskUsd)} is in tokens with red flags.</Text>
+            ) : null}
+          </Card>
+
+          {risky.length ? (
+            <>
+              <SectionTitle>Needs attention</SectionTitle>
+              {rows(risky)}
+            </>
+          ) : null}
+          {rest.length ? (
+            <>
+              <SectionTitle>Other holdings</SectionTitle>
+              {rows(rest)}
+            </>
+          ) : null}
+          {!data.holdings.length ? (
+            <EmptyState icon="leaf-outline" title="No tokens yet" description="This wallet only holds SOL." />
+          ) : null}
+          {data.unpriced ? (
+            <Text className="px-1 text-xs leading-4 text-muted">
+              {data.unpriced} more token{data.unpriced > 1 ? 's have' : ' has'} no market at all. These are often scam
+              airdrops: don't interact with them.
+            </Text>
+          ) : null}
+        </>
+      ) : null}
+      <Attribution />
+    </Screen>
+  )
+}

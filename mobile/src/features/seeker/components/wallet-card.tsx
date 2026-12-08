@@ -10,6 +10,7 @@ import { BrandMark } from '@/components/ui/brand-mark'
 import { short } from '@/lib/format'
 import { walletErrorMessage } from '@/lib/wallet-errors'
 import { useSeekerStore } from '@/stores/seeker'
+import { useSkrName } from '@/features/wallet/hooks'
 import { IS_SEEKER_DEVICE } from '../hooks'
 
 export function WalletCard() {
@@ -17,6 +18,7 @@ export function WalletCard() {
   const toast = useNotify()
   const setStatus = useSeekerStore((s) => s.setStatus)
   const [busy, setBusy] = useState(false)
+  const { data: skr } = useSkrName(wallet.account?.address)
   const [accentForeground, muted] = useThemeColor(['accent-foreground', 'muted'])
 
   async function connect() {
@@ -69,8 +71,14 @@ export function WalletCard() {
           </Avatar.Fallback>
         </Avatar>
         <View className="flex-1">
-          <Text className="text-xs text-muted">Connected · Solana mainnet</Text>
-          <Text className="font-mono text-base font-semibold text-foreground">{short(wallet.account.address)}</Text>
+          <Text className="text-xs text-muted">
+            {skr ? `${short(wallet.account.address)} · Solana mainnet` : 'Connected · Solana mainnet'}
+          </Text>
+          {skr ? (
+            <Text className="font-display-semibold text-base text-foreground">{skr}</Text>
+          ) : (
+            <Text className="font-mono text-base font-semibold text-foreground">{short(wallet.account.address)}</Text>
+          )}
         </View>
         <Button
           size="sm"
