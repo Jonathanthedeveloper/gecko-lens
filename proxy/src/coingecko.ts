@@ -23,7 +23,7 @@ export function client(env: CgEnv): Coingecko {
     proAPIKey: pro ? env.COINGECKO_API_KEY : null,
     demoAPIKey: pro ? null : env.COINGECKO_API_KEY,
     maxRetries: 1,
-    timeout: 10_000,
+    timeout: 5_000,
   })
 }
 

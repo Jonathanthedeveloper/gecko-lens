@@ -28,8 +28,14 @@ export interface RadarItem {
 export interface Radar {
   items: RadarItem[]
   counts: { avoid: number; caution: number; ok: number }
+  page: number
+  /** False on the last page CoinGecko serves, or when a page comes back empty. */
+  hasMore: boolean
   fetchedAt: string
 }
+
+/** CoinGecko serves at most 10 pages of new pools. */
+export const RADAR_MAX_PAGE = 10
 
 const num = (v: unknown): number | null => {
   const n = v == null || v === '' ? NaN : Number(v)
@@ -57,9 +63,12 @@ async function pool<T, R>(items: T[], limit: number, fn: (t: T) => Promise<R>): 
 export async function newLaunchRadar(
   env: CgEnv,
   scan: (mint: string) => Promise<ScanResult>,
-  limit = 12,
+  page = 1,
 ): Promise<Radar> {
-  const res: any = await client(env).onchain.networks.newPools.getNetwork(NETWORK, { include: 'base_token,quote_token,dex' })
+  const res: any = await client(env).onchain.networks.newPools.getNetwork(NETWORK, {
+    include: 'base_token,quote_token,dex',
+    page,
+  })
   const included = new Map<string, any>((res.included ?? []).map((x: any) => [`${x.type}:${x.id}`, x]))
 
   const seen = new Set<string>()
@@ -72,10 +81,9 @@ export async function newLaunchRadar(
     seen.add(token.address)
     const dex = included.get(`dex:${p.relationships?.dex?.data?.id}`)?.attributes?.name ?? null
     pools.push({ mint: token.address, p, token, dex })
-    if (pools.length >= limit) break
   }
 
-  const scans = await pool(pools, 4, ({ mint }) => scan(mint))
+  const scans = await pool(pools, 6, ({ mint }) => scan(mint))
   const items: RadarItem[] = []
   pools.forEach(({ mint, p, token, dex }, i) => {
     const s = scans[i]
@@ -101,5 +109,6 @@ export async function newLaunchRadar(
 
   const counts = { avoid: 0, caution: 0, ok: 0 }
   for (const it of items) counts[it.verdict]++
-  return { items, counts, fetchedAt: new Date().toISOString() }
+  const hasMore = page < RADAR_MAX_PAGE && (res.data ?? []).length > 0
+  return { items, counts, page, hasMore, fetchedAt: new Date().toISOString() }
 }

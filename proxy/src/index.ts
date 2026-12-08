@@ -3,7 +3,7 @@ import { CgError, prices, resolveCandidates, scanToken, type CgEnv } from './coi
 import { buildSwap, quote, type JupEnv } from './jupiter'
 import { createNonce, seekerStatus, verifySignIn, type SeekerEnv } from './seeker'
 import { html, PRIVACY_HTML, TERMS_HTML } from './legal'
-import { newLaunchRadar } from './radar'
+import { newLaunchRadar, RADAR_MAX_PAGE } from './radar'
 import { skrName, tokenBalance, walletHealth } from './wallet'
 import { X_STATUS_URL, xPostText } from './x'
 import type { QuoteResponse } from '@jup-ag/api'
@@ -15,16 +15,32 @@ interface Env extends CgEnv, SeekerEnv, JupEnv {
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 
 // Best-effort per-isolate cache so a viral token shared by many people costs one CoinGecko fan-out.
-const cache = new Map<string, { until: number; value: unknown }>()
-async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
+const cache = new Map<string, { at: number; until: number; value: unknown }>()
+// Requests already running, so concurrent callers for the same key share one upstream fan-out.
+const inflight = new Map<string, Promise<unknown>>()
+
+/**
+ * Returns the cached value for `key` if it is younger than `ttlMs` (or `maxAgeMs`, when a caller
+ * needs fresher data than other users of the same key), else runs `fn` once for all waiting callers.
+ */
+async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>, maxAgeMs = ttlMs): Promise<T> {
   const hit = cache.get(key)
-  if (hit && hit.until > Date.now()) return hit.value as T
-  const value = await fn()
-  // Never cache empty results: they are usually an upstream hiccup, not a real answer.
-  if (Array.isArray(value) && value.length === 0) return value
-  cache.set(key, { until: Date.now() + ttlMs, value })
-  if (cache.size > 500) cache.delete(cache.keys().next().value!)
-  return value
+  const now = Date.now()
+  if (hit && hit.until > now && now - hit.at <= maxAgeMs) return hit.value as T
+  const running = inflight.get(key)
+  if (running) return running as Promise<T>
+  const p = fn()
+    .then((value) => {
+      // Never cache empty results: they are usually an upstream hiccup, not a real answer.
+      if (!(Array.isArray(value) && value.length === 0)) {
+        cache.set(key, { at: Date.now(), until: Date.now() + ttlMs, value })
+        if (cache.size > 500) cache.delete(cache.keys().next().value!)
+      }
+      return value
+    })
+    .finally(() => inflight.delete(key))
+  inflight.set(key, p)
+  return p
 }
 
 const json = (data: unknown, status = 200) =>
@@ -47,7 +63,8 @@ export default {
     }
 
     // Scans shared by radar and wallet health: a few minutes old is fine there.
-    const scanCached = (mint: string) => cached(`scan5:${mint}`, 300_000, () => scanToken(env, mint))
+    const scanCached = (mint: string, maxAgeMs = 300_000) =>
+      cached(`scan:${mint}`, 300_000, () => scanToken(env, mint), maxAgeMs)
 
     try {
       // GET /v1/scan/:mint → verdict + stats + chart
@@ -55,7 +72,7 @@ export default {
       if (m && req.method === 'GET') {
         const mint = m[1]
         if (!BASE58.test(mint)) return fail(400, 'That is not a Solana address.')
-        return json(await cached(`scan:${mint}`, 30_000, () => scanToken(env, mint)))
+        return json(await scanCached(mint, 30_000))
       }
 
       // POST /v1/resolve { addresses?: string[], query?: string } → token candidates
@@ -85,9 +102,10 @@ export default {
         return json({ prices: await cached(key, 15_000, () => prices(env, mints, { liquidity })) })
       }
 
-      // GET /v1/radar → newest Solana pools, each with a verdict
+      // GET /v1/radar?page=N → newest Solana pools, each with a verdict (20 pools a page, up to 10 pages)
       if (path === '/v1/radar' && req.method === 'GET') {
-        return json(await cached('radar', 120_000, () => newLaunchRadar(env, scanCached)))
+        const page = Math.min(RADAR_MAX_PAGE, Math.max(1, Number(url.searchParams.get('page')) || 1))
+        return json(await cached(`radar:${page}`, 120_000, () => newLaunchRadar(env, scanCached, page)))
       }
 
       // GET /v1/wallet/:owner/health → holdings, value, verdicts
