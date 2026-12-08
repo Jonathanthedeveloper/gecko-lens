@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons'
 import * as Clipboard from 'expo-clipboard'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { Alert, Button, Card, Skeleton, useThemeColor, useToast } from 'heroui-native'
-import { Linking, Pressable, Share, Text, View } from 'react-native'
+import { Alert, Button, Card, Skeleton, useThemeColor, type BottomSheetRef } from 'heroui-native'
+import { useNotify } from '@/hooks/notify'
+import { useRef } from 'react'
+import { Linking, Pressable, Text, View } from 'react-native'
 import { SafeAreaView } from '@/components/layout/safe-area-view'
 import { PageHeader } from '@/components/layout/page-header'
 import { Screen } from '@/components/layout/screen'
@@ -12,7 +14,10 @@ import { TokenAvatar } from '@/components/ui/token-avatar'
 import { MarketCard } from '@/features/token/components/market-card'
 import { ReasonsList } from '@/features/token/components/reasons-list'
 import { VerdictHero } from '@/features/token/components/verdict-hero'
-import { shareText, toSaved, useScan } from '@/features/token/hooks'
+import { Reveal } from '@/components/ui/motion'
+import { Scanning } from '@/features/token/components/scanning'
+import { ShareSheet } from '@/features/token/components/share-sheet'
+import { toSaved, useScan } from '@/features/token/hooks'
 import { useIsWatched, useToggleWatch } from '@/features/watchlist/hooks'
 import { short } from '@/lib/format'
 import { WatchlistFullError } from '@/stores/watchlist'
@@ -20,10 +25,11 @@ import { WatchlistFullError } from '@/stores/watchlist'
 export default function TokenScreen() {
   const { mint } = useLocalSearchParams<{ mint: string }>()
   const router = useRouter()
-  const { toast } = useToast()
+  const toast = useNotify()
   const { data, error, isLoading, refetch, isRefetching } = useScan(mint)
   const watching = useIsWatched(mint)
   const toggle = useToggleWatch()
+  const shareRef = useRef<BottomSheetRef>(null)
   const [muted, accentForeground, danger] = useThemeColor(['muted', 'accent-foreground', 'danger'])
 
   const onWatch = () => {
@@ -34,6 +40,15 @@ export default function TokenScreen() {
           variant: added ? 'success' : 'default',
           label: added ? `Watching ${data.symbol}` : `Removed ${data.symbol}`,
           description: added ? 'Find it in your watchlist.' : undefined,
+          ...(added
+            ? {
+                actionLabel: 'View',
+                onActionPress: ({ hide }: { hide: () => void }) => {
+                  hide()
+                  router.navigate('/watchlist')
+                },
+              }
+            : {}),
         }),
       onError: (e) =>
         toast.show({
@@ -52,11 +67,7 @@ export default function TokenScreen() {
       right={
         data ? (
           <>
-            <IconButton
-              icon="share-social-outline"
-              label="Share verdict"
-              onPress={() => Share.share({ message: shareText(data) })}
-            />
+            <IconButton icon="share-social-outline" label="Share verdict" onPress={() => shareRef.current?.present()} />
             <IconButton
               icon={watching ? 'star' : 'star-outline'}
               tone={watching ? 'warning' : 'default'}
@@ -72,19 +83,9 @@ export default function TokenScreen() {
   if (isLoading) {
     return (
       <Screen header={header}>
-        <View className="flex-row items-center gap-3">
-          <Skeleton className="h-12 w-12 rounded-full" />
-          <View className="flex-1 gap-2">
-            <Skeleton className="h-5 w-1/2 rounded-md" />
-            <Skeleton className="h-3 w-1/3 rounded-md" />
-          </View>
-        </View>
+        <Scanning />
         <Skeleton className="h-44 w-full rounded-3xl" />
         <Skeleton className="h-36 w-full rounded-3xl" />
-        <Skeleton className="h-56 w-full rounded-3xl" />
-        <Text className="text-center text-sm text-muted">
-          Checking liquidity, holders, authorities and recent trades…
-        </Text>
       </Screen>
     )
   }
@@ -134,30 +135,38 @@ export default function TokenScreen() {
         </SafeAreaView>
       }
     >
-      <View className="flex-row items-center gap-3">
-        <TokenAvatar uri={data.imageUrl} symbol={data.symbol} size="lg" />
-        <View className="flex-1">
-          <Text className="font-display text-2xl text-foreground" numberOfLines={1}>
-            {data.name}
-          </Text>
-          <Pressable
-            className="flex-row items-center gap-1 self-start"
-            accessibilityLabel="Copy token address"
-            hitSlop={8}
-            onPress={async () => {
-              await Clipboard.setStringAsync(data.mint)
-              toast.show({ label: 'Address copied', description: short(data.mint) })
-            }}
-          >
-            <Text className="font-mono text-xs text-muted">{short(data.mint)}</Text>
-            <Ionicons name="copy-outline" size={12} color={muted} />
-          </Pressable>
+      <Reveal>
+        <View className="flex-row items-center gap-3">
+          <TokenAvatar uri={data.imageUrl} symbol={data.symbol} size="lg" />
+          <View className="flex-1">
+            <Text className="font-display text-2xl text-foreground" numberOfLines={1}>
+              {data.name}
+            </Text>
+            <Pressable
+              className="flex-row items-center gap-1 self-start"
+              accessibilityLabel="Copy token address"
+              hitSlop={8}
+              onPress={async () => {
+                await Clipboard.setStringAsync(data.mint)
+                toast.show({ label: 'Address copied', description: short(data.mint) })
+              }}
+            >
+              <Text className="font-mono text-xs text-muted">{short(data.mint)}</Text>
+              <Ionicons name="copy-outline" size={12} color={muted} />
+            </Pressable>
+          </View>
         </View>
-      </View>
+      </Reveal>
 
-      <VerdictHero data={data} />
-      <ReasonsList reasons={data.reasons} />
-      <MarketCard data={data} />
+      <Reveal index={1}>
+        <VerdictHero data={data} />
+      </Reveal>
+      <Reveal index={2}>
+        <ReasonsList reasons={data.reasons} />
+      </Reveal>
+      <Reveal index={3}>
+        <MarketCard data={data} />
+      </Reveal>
 
       {data.plan === 'demo' ? (
         <Alert status="default">
@@ -168,20 +177,23 @@ export default function TokenScreen() {
         </Alert>
       ) : null}
 
-      <Card className="flex-row justify-around py-3">
-        {data.socials.website ? <LinkButton icon="globe-outline" label="Website" url={data.socials.website} /> : null}
-        {data.socials.twitter ? <LinkButton icon="logo-twitter" label="X" url={data.socials.twitter} /> : null}
-        {data.socials.telegram ? (
-          <LinkButton icon="paper-plane-outline" label="Telegram" url={data.socials.telegram} />
-        ) : null}
-        <LinkButton
-          icon="analytics-outline"
-          label="Chart"
-          url={`https://www.geckoterminal.com/solana/tokens/${data.mint}`}
-        />
-      </Card>
+      <Reveal index={4}>
+        <Card className="flex-row justify-around py-3">
+          {data.socials.website ? <LinkButton icon="globe-outline" label="Website" url={data.socials.website} /> : null}
+          {data.socials.twitter ? <LinkButton icon="logo-twitter" label="X" url={data.socials.twitter} /> : null}
+          {data.socials.telegram ? (
+            <LinkButton icon="paper-plane-outline" label="Telegram" url={data.socials.telegram} />
+          ) : null}
+          <LinkButton
+            icon="analytics-outline"
+            label="Chart"
+            url={`https://www.geckoterminal.com/solana/tokens/${data.mint}`}
+          />
+        </Card>
+      </Reveal>
 
       <Attribution />
+      <ShareSheet data={data} sheetRef={shareRef} />
     </Screen>
   )
 }

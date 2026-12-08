@@ -95,7 +95,8 @@
           ]
         }
       ],
-      "./plugins/with-dapp-store-signing"
+      "./plugins/with-dapp-store-signing",
+      "expo-sharing"
     ],
     "experiments": {
       "reactCompiler": true,

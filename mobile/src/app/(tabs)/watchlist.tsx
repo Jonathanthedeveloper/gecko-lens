@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router'
 import { Button, Chip, Dialog, ListGroup, Separator } from 'heroui-native'
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
+import { ListItemMotion } from '@/components/ui/motion'
 import { Text, View } from 'react-native'
 import { PageHeader } from '@/components/layout/page-header'
 import { Screen } from '@/components/layout/screen'
@@ -53,7 +54,7 @@ export default function WatchlistScreen() {
       ) : (
         <ListGroup>
           {list.map((t, i) => (
-            <Fragment key={t.mint}>
+            <ListItemMotion key={t.mint}>
               {i ? <Separator className="mx-4" /> : null}
               <WatchRow
                 token={t}
@@ -61,7 +62,7 @@ export default function WatchlistScreen() {
                 onPress={() => router.push(`/token/${t.mint}`)}
                 onLongPress={() => setPending(t)}
               />
-            </Fragment>
+            </ListItemMotion>
           ))}
         </ListGroup>
       )}
