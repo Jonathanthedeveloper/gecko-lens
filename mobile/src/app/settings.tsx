@@ -1,7 +1,18 @@
 import { Ionicons } from '@expo/vector-icons'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
-import { Card, Chip, ListGroup, Separator, Switch, Tabs, useThemeColor, useToast } from 'heroui-native'
+import {
+  Card,
+  ListGroup,
+  Separator,
+  ControlField,
+  Description,
+  Label,
+  Tabs,
+  TagGroup,
+  useThemeColor,
+} from 'heroui-native'
+import { useNotify } from '@/hooks/notify'
 import type { ReactNode } from 'react'
 import { Linking, Text, View } from 'react-native'
 import { PageHeader } from '@/components/layout/page-header'
@@ -11,7 +22,7 @@ import { BrandMark } from '@/components/ui/brand-mark'
 import { SectionTitle } from '@/components/ui/section-title'
 import { pinWidget } from '@/features/widget/refresh'
 import { AlertsCard } from '@/features/alerts/components/alerts-card'
-import { BUY_AMOUNTS } from '@/features/swap/components/amount-picker'
+import { BUY_AMOUNTS } from '@/features/purchase/components/amount-picker'
 import { API_URL, COINGECKO_API_URL, GECKOTERMINAL_URL } from '@/lib/config'
 import { type Appearance, usePreferencesStore } from '@/stores/preferences'
 import { useRecentsStore } from '@/stores/recents'
@@ -20,14 +31,14 @@ const SLIPPAGE = [50, 100, 200, 500]
 const LINKS: { icon: keyof typeof Ionicons.glyphMap; title: string; url: string }[] = [
   { icon: 'analytics-outline', title: 'GeckoTerminal', url: GECKOTERMINAL_URL },
   { icon: 'code-slash-outline', title: 'CoinGecko API', url: COINGECKO_API_URL },
-  { icon: 'swap-horizontal-outline', title: 'Jupiter', url: 'https://jup.ag' },
+  { icon: 'cart-outline', title: 'Purchases by Jupiter', url: 'https://jup.ag' },
   { icon: 'lock-closed-outline', title: 'Privacy policy', url: `${API_URL}/privacy` },
   { icon: 'document-text-outline', title: 'Terms of use', url: `${API_URL}/terms` },
 ]
 
 export default function SettingsScreen() {
   const router = useRouter()
-  const { toast } = useToast()
+  const toast = useNotify()
   const muted = useThemeColor('muted')
   const prefs = usePreferencesStore()
   const clearRecents = useRecentsStore((s) => s.clear)
@@ -49,9 +60,9 @@ export default function SettingsScreen() {
       <SectionTitle>Alerts</SectionTitle>
       <AlertsCard />
 
-      <SectionTitle>Buying</SectionTitle>
+      <SectionTitle>Purchases</SectionTitle>
       <Card className="gap-4">
-        <Setting title="Default amount" description="Pre-selected in the buy sheet">
+        <Setting title="Default amount" description="Pre-selected when you buy">
           <ChipRow
             options={BUY_AMOUNTS}
             value={prefs.defaultBuySol}
@@ -60,7 +71,7 @@ export default function SettingsScreen() {
           />
         </Setting>
         <Separator />
-        <Setting title="Max slippage" description="Swap fails rather than fill worse than this">
+        <Setting title="Price protection" description="Cancel a purchase if the price moves more than this">
           <ChipRow
             options={SLIPPAGE}
             value={prefs.slippageBps}
@@ -89,13 +100,13 @@ export default function SettingsScreen() {
           <ListGroup.ItemSuffix />
         </ListGroup.Item>
         <Separator className="mx-4" />
-        <ListGroup.Item onPress={() => prefs.setHaptics(!prefs.haptics)}>
-          <ListGroup.ItemContent>
-            <ListGroup.ItemTitle>Haptics</ListGroup.ItemTitle>
-            <ListGroup.ItemDescription>Buzz when a verdict arrives</ListGroup.ItemDescription>
-          </ListGroup.ItemContent>
-          <Switch isSelected={prefs.haptics} onSelectedChange={prefs.setHaptics} />
-        </ListGroup.Item>
+        <ControlField isSelected={prefs.haptics} onSelectedChange={prefs.setHaptics} className="px-4 py-3">
+          <View className="flex-1">
+            <Label>Haptics</Label>
+            <Description>Buzz when a verdict arrives</Description>
+          </View>
+          <ControlField.Indicator />
+        </ControlField>
         <Separator className="mx-4" />
         <ListGroup.Item
           onPress={() => {
@@ -176,17 +187,21 @@ function ChipRow({
   onChange: (v: number) => void
 }) {
   return (
-    <View className="flex-row flex-wrap gap-2">
-      {options.map((o) => (
-        <Chip
-          key={o}
-          variant={o === value ? 'primary' : 'secondary'}
-          color={o === value ? 'accent' : 'default'}
-          onPress={() => onChange(o)}
-        >
-          <Chip.Label>{format(o)}</Chip.Label>
-        </Chip>
-      ))}
-    </View>
+    <TagGroup
+      selectionMode="single"
+      selectedKeys={new Set([String(value)])}
+      onSelectionChange={(keys) => {
+        const key = [...keys][0]
+        if (key != null) onChange(Number(key))
+      }}
+    >
+      <TagGroup.List>
+        {options.map((o) => (
+          <TagGroup.Item key={o} id={String(o)}>
+            {format(o)}
+          </TagGroup.Item>
+        ))}
+      </TagGroup.List>
+    </TagGroup>
   )
 }

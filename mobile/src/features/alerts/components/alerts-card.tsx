@@ -1,4 +1,5 @@
-import { Button, Card, Chip, Separator, Spinner, Switch, useThemeColor, useToast } from 'heroui-native'
+import { Button, Card, Chip, ControlField, Description, Label, Separator, Spinner, useThemeColor } from 'heroui-native'
+import { useNotify } from '@/hooks/notify'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { useHasPerk } from '@/features/seeker/hooks'
@@ -9,7 +10,7 @@ import { runAlertCheck } from '../task'
 const THRESHOLDS = [10, 20, 30, 50]
 
 export function AlertsCard() {
-  const { toast } = useToast()
+  const toast = useNotify()
   const enabled = useAlertsStore((s) => s.enabled)
   const setEnabled = useAlertsStore((s) => s.setEnabled)
   const thresholdPct = useAlertsStore((s) => s.thresholdPct)
@@ -49,15 +50,13 @@ export function AlertsCard() {
 
   return (
     <Card className="gap-4">
-      <View className="flex-row items-center gap-3">
+      <ControlField isSelected={enabled} onSelectedChange={toggle}>
         <View className="flex-1">
-          <Text className="text-[15px] font-semibold text-foreground">Price alerts</Text>
-          <Text className="text-xs leading-4 text-muted">
-            Notifies you when a watched token moves. Android checks about every 15 minutes.
-          </Text>
+          <Label>Price alerts</Label>
+          <Description>Notifies you when a watched token moves. Android checks about every 15 minutes.</Description>
         </View>
-        <Switch isSelected={enabled} onSelectedChange={toggle} />
-      </View>
+        <ControlField.Indicator />
+      </ControlField>
       {enabled ? (
         <>
           <Separator />

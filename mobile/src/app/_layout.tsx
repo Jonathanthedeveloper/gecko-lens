@@ -35,7 +35,9 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider>
-        <HeroUINativeProvider>
+        <HeroUINativeProvider
+          config={{ toast: { defaultProps: { placement: 'top', isSwipeable: true }, maxToasts: 2 } }}
+        >
           <ShareIntentProvider>
             <AppProviders>
               <ShareIntentHandler />

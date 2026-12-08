@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
-import { Button, Card, Input, useThemeColor, useToast } from 'heroui-native'
+import { Button, Card, Input, useThemeColor } from 'heroui-native'
+import { useNotify } from '@/hooks/notify'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { useScanLauncher } from '../hooks'
@@ -7,7 +8,7 @@ import { useScanLauncher } from '../hooks'
 export function ScanCard() {
   const [text, setText] = useState('')
   const launch = useScanLauncher()
-  const { toast } = useToast()
+  const toast = useNotify()
   const [accentForeground, accent] = useThemeColor(['accent-foreground', 'accent'])
 
   return (

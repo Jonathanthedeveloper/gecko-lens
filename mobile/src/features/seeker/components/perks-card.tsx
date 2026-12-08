@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
-import { Button, Card, Chip, Separator, Spinner, useThemeColor, useToast } from 'heroui-native'
+import { Button, Card, Chip, Separator, Spinner, useThemeColor } from 'heroui-native'
+import { useNotify } from '@/hooks/notify'
 import { Text, View } from 'react-native'
 import { useSeekerWallet } from '@/components/providers/seeker-wallet-provider'
 import { walletErrorMessage } from '@/lib/wallet-errors'
@@ -20,7 +21,7 @@ export function PerksCard() {
   const wallet = useSeekerWallet()
   const status = useSeekerStore((s) => s.status)
   const verify = useSeekerVerify()
-  const { toast } = useToast()
+  const toast = useNotify()
   const [accent, accentForeground, success, muted] = useThemeColor(['accent', 'accent-foreground', 'success', 'muted'])
   const slots = watchSlots(status)
 

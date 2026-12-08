@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons'
 import { SeekerConnectButton } from '@solana-mobile/seeker-connect-react-native'
 import * as Clipboard from 'expo-clipboard'
-import { Avatar, Button, Card, Spinner, useThemeColor, useToast } from 'heroui-native'
+import { Avatar, Button, Card, Spinner, useThemeColor } from 'heroui-native'
+import { useNotify } from '@/hooks/notify'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { useSeekerWallet } from '@/components/providers/seeker-wallet-provider'
@@ -13,7 +14,7 @@ import { IS_SEEKER_DEVICE } from '../hooks'
 
 export function WalletCard() {
   const wallet = useSeekerWallet()
-  const { toast } = useToast()
+  const toast = useNotify()
   const setStatus = useSeekerStore((s) => s.setStatus)
   const [busy, setBusy] = useState(false)
   const [accentForeground, muted] = useThemeColor(['accent-foreground', 'muted'])
