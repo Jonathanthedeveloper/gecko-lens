@@ -1,15 +1,22 @@
-import { Image } from 'expo-image'
-import { Text, View } from 'react-native'
+import { Avatar } from 'heroui-native'
 
-export function TokenAvatar({ uri, symbol, size = 40 }: { uri: string | null; symbol: string; size?: number }) {
-  if (uri && !uri.includes('missing')) {
-    return <Image source={{ uri }} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" transition={150} />
-  }
+const SIZE = { sm: 'sm', md: 'md', lg: 'lg' } as const
+
+/** Token logo with a two-letter fallback (GeckoTerminal returns "missing.png" when there's no logo). */
+export function TokenAvatar({
+  uri,
+  symbol,
+  size = 'md',
+}: {
+  uri: string | null
+  symbol: string
+  size?: keyof typeof SIZE
+}) {
+  const hasImage = !!uri && !uri.includes('missing')
   return (
-    <View className="items-center justify-center rounded-full bg-default" style={{ width: size, height: size }}>
-      <Text className="font-bold text-default-foreground" style={{ fontSize: size * 0.36 }}>
-        {symbol.replace(/^\$/, '').slice(0, 2).toUpperCase()}
-      </Text>
-    </View>
+    <Avatar size={SIZE[size]} color="accent" variant="soft" alt={symbol}>
+      {hasImage ? <Avatar.Image source={{ uri }} /> : null}
+      <Avatar.Fallback>{symbol.replace(/^\$/, '').slice(0, 2).toUpperCase()}</Avatar.Fallback>
+    </Avatar>
   )
 }

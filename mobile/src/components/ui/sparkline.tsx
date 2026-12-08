@@ -4,7 +4,15 @@ import { View } from 'react-native'
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg'
 
 /** Hourly close prices → area sparkline. Green if up over the window, red if down. */
-export function Sparkline({ points, height = 120, up: upProp }: { points: [number, number][]; height?: number; up?: boolean }) {
+export function Sparkline({
+  points,
+  height = 120,
+  up: upProp,
+}: {
+  points: [number, number][]
+  height?: number
+  up?: boolean
+}) {
   const [width, setWidth] = useState(0)
   const [success, danger] = useThemeColor(['success', 'danger'])
   if (points.length < 2) return <View style={{ height }} />
@@ -24,7 +32,11 @@ export function Sparkline({ points, height = 120, up: upProp }: { points: [numbe
   const area = `${line} L${width},${height} L0,${height} Z`
 
   return (
-    <View style={{ height }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} accessibilityLabel={`24 hour price chart, ${up ? 'up' : 'down'}`}>
+    <View
+      style={{ height }}
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      accessibilityLabel={`24 hour price chart, ${up ? 'up' : 'down'}`}
+    >
       {width > 0 ? (
         <Svg width={width} height={height}>
           <Defs>

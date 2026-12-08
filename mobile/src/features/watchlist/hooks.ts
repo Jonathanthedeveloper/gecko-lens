@@ -1,4 +1,5 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { api } from '@/lib/api'
 import { useSeekerStore } from '@/stores/seeker'
 import { useWatchlistStore } from '@/stores/watchlist'
 import { watchSlots } from '@/features/seeker/hooks'
@@ -17,5 +18,15 @@ export function useToggleWatch() {
   return useMutation({
     mutationFn: async (token: SavedToken) =>
       useWatchlistStore.getState().toggle(token, watchSlots(useSeekerStore.getState().status)),
+  })
+}
+
+/** Live prices for watched tokens (CoinGecko onchain simple price), refreshed every 30s. */
+export function useWatchPrices(mints: string[]) {
+  return useQuery({
+    queryKey: ['prices', mints],
+    queryFn: () => api.prices(mints),
+    enabled: mints.length > 0,
+    refetchInterval: 30_000,
   })
 }

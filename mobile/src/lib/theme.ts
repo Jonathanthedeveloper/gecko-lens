@@ -9,8 +9,22 @@ export const BRAND = {
 } as const
 
 export const THEME = {
-  light: { background: '#F4F6F0', surface: '#FFFFFF', foreground: '#0C1410', border: '#DCE3D4', accent: '#3D8B1F', danger: '#E0434B' },
-  dark: { background: '#090E0B', surface: '#121A15', foreground: '#EEF5EA', border: '#1F2B23', accent: '#B4F03C', danger: '#FF6369' },
+  light: {
+    background: '#F4F6F0',
+    surface: '#FFFFFF',
+    foreground: '#0C1410',
+    border: '#DCE3D4',
+    accent: '#3D8B1F',
+    danger: '#E0434B',
+  },
+  dark: {
+    background: '#090E0B',
+    surface: '#121A15',
+    foreground: '#EEF5EA',
+    border: '#1F2B23',
+    accent: '#B4F03C',
+    danger: '#FF6369',
+  },
 } as const
 
 export const NAV_THEME: Record<'light' | 'dark', Theme> = {

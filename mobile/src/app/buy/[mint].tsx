@@ -1,161 +1,125 @@
 import { Ionicons } from '@expo/vector-icons'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { toUint8Array } from 'js-base64'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { Button, Card, Chip, Spinner, useThemeColor } from 'heroui-native'
+import { Alert, Button, Spinner, useThemeColor } from 'heroui-native'
 import { useState } from 'react'
-import { Linking, Pressable, Text, View } from 'react-native'
+import { Linking, Text, View } from 'react-native'
+import { SafeAreaView } from '@/components/layout/safe-area-view'
+import { PageHeader } from '@/components/layout/page-header'
 import { Screen } from '@/components/layout/screen'
-import { useSeekerWallet } from '@/components/providers/seeker-wallet-provider'
-import { VerdictBadge } from '@/features/token/components/verdict-badge'
-import { api } from '@/lib/api'
-import { SOL_MINT } from '@/lib/config'
-import { walletErrorMessage } from '@/lib/wallet-errors'
-import type { ScanResult, Verdict } from '@/features/token/types'
-
-const AMOUNTS = [0.01, 0.05, 0.1, 0.25]
-
-type Phase = { kind: 'idle' } | { kind: 'connecting' | 'building' | 'signing' } | { kind: 'done'; signature: string } | { kind: 'error'; message: string }
+import { EmptyState } from '@/components/ui/empty-state'
+import { AmountPicker } from '@/features/swap/components/amount-picker'
+import { QuoteSummary } from '@/features/swap/components/quote-summary'
+import { useBuy, useQuoteSummary, useSwapQuote } from '@/features/swap/hooks'
+import type { Verdict } from '@/features/token/types'
+import { VERDICT } from '@/features/token/verdict'
+import { usePreferencesStore } from '@/stores/preferences'
 
 export default function BuyScreen() {
   const { mint, symbol, verdict } = useLocalSearchParams<{ mint: string; symbol: string; verdict: Verdict }>()
   const router = useRouter()
-  const qc = useQueryClient()
-  const wallet = useSeekerWallet()
-  const [foreground, success] = useThemeColor(['foreground', 'success'])
-  const [amount, setAmount] = useState(0.05)
-  const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
-  const scan = qc.getQueryData<ScanResult>(['scan', mint])
+  const accentForeground = useThemeColor('accent-foreground')
+  const [amount, setAmount] = useState(usePreferencesStore.getState().defaultBuySol)
+  const quote = useSwapQuote(mint, amount)
+  const summary = useQuoteSummary(mint, quote.data)
+  const { phase, setPhase, buy, busy, connected } = useBuy(quote.refetch)
+  const v = VERDICT[verdict ?? 'caution']
 
-  // Quote first (no wallet needed), refreshed every 15s while the sheet is open.
-  const quote = useQuery({
-    queryKey: ['quote', mint, amount],
-    queryFn: () => api.swapQuote({ inputMint: SOL_MINT, outputMint: mint, amount: String(Math.round(amount * 1e9)) }),
-    refetchInterval: 15_000,
-    retry: false,
-  })
-
-  async function buy() {
-    if (!quote.data) return
-    try {
-      setPhase({ kind: 'connecting' })
-      const account = wallet.account ?? (await wallet.connect())
-      setPhase({ kind: 'building' })
-      const fresh = await quote.refetch()
-      const { swapTransaction } = await api.swapBuild(account.address, fresh.data ?? quote.data)
-      setPhase({ kind: 'signing' })
-      const signature = await wallet.signAndSendTransaction(toUint8Array(swapTransaction))
-      setPhase({ kind: 'done', signature })
-    } catch (e) {
-      setPhase({ kind: 'error', message: walletErrorMessage(e) })
-    }
+  if (phase.kind === 'done') {
+    return (
+      <Screen edges={['top', 'bottom']} header={<PageHeader back="close" title={`Buy ${symbol}`} />}>
+        <EmptyState
+          icon="checkmark-done"
+          title="Swap sent"
+          description="Your wallet submitted the transaction. It usually confirms in a few seconds."
+          action={
+            <View className="gap-2">
+              <Button onPress={() => router.back()}>
+                <Button.Label>Done</Button.Label>
+              </Button>
+              <Button variant="secondary" onPress={() => Linking.openURL(`https://solscan.io/tx/${phase.signature}`)}>
+                <Button.Label>View on Solscan</Button.Label>
+              </Button>
+            </View>
+          }
+        />
+      </Screen>
+    )
   }
 
-  const q = quote.data
-  const impactPct = q ? Math.abs(Number(q.priceImpactPct) * 100) : null
-  const outTokens =
-    q && scan?.decimals != null
-      ? (Number(q.outAmount) / 10 ** scan.decimals).toLocaleString('en-US', { maximumFractionDigits: 2 })
-      : null
-  const route = q?.routePlan.map((r) => r.swapInfo.label).filter(Boolean).join(' → ')
-  const busy = phase.kind === 'connecting' || phase.kind === 'building' || phase.kind === 'signing'
+  const label =
+    phase.kind === 'connecting'
+      ? 'Connecting wallet…'
+      : phase.kind === 'building'
+        ? 'Preparing swap…'
+        : phase.kind === 'signing'
+          ? 'Approve in your wallet…'
+          : connected
+            ? `Buy with ${amount} SOL`
+            : 'Connect wallet & buy'
 
   return (
-    <Screen edges={['top', 'bottom']}>
-      <View className="flex-row items-center justify-between pt-2">
-        <Text className="text-2xl font-bold text-foreground">Buy {symbol}</Text>
-        <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel="Close">
-          <Ionicons name="close" size={26} color={foreground} />
-        </Pressable>
+    <Screen
+      edges={['top']}
+      header={<PageHeader back="close" title={`Buy ${symbol}`} subtitle="Solana mainnet · routed by Jupiter" />}
+      footer={
+        <SafeAreaView edges={['bottom']} className="gap-2 border-t border-border bg-background px-5 pt-3">
+          <Button
+            size="lg"
+            variant={verdict === 'avoid' ? 'danger' : 'primary'}
+            isDisabled={!quote.data || busy}
+            onPress={() => quote.data && buy(quote.data)}
+          >
+            {busy ? (
+              <Spinner size="sm" color={accentForeground} />
+            ) : (
+              <Ionicons name="flash" size={18} color={accentForeground} />
+            )}
+            <Button.Label>{label}</Button.Label>
+          </Button>
+          <Text className="pb-2 text-center text-[11px] leading-4 text-muted">
+            Your wallet signs and sends via Mobile Wallet Adapter. Gecko Lens never holds your funds. Not financial
+            advice.
+          </Text>
+        </SafeAreaView>
+      }
+    >
+      {verdict !== 'ok' ? (
+        <Alert status={v.tone === 'danger' ? 'danger' : 'warning'}>
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>Verdict: {v.label}</Alert.Title>
+            <Alert.Description>{v.line}</Alert.Description>
+          </Alert.Content>
+        </Alert>
+      ) : null}
+
+      <View className="gap-3">
+        <Text className="px-1 text-xs font-semibold uppercase tracking-[1.5px] text-muted">You pay</Text>
+        <AmountPicker
+          value={amount}
+          onChange={(a) => {
+            setAmount(a)
+            setPhase({ kind: 'idle' })
+          }}
+        />
       </View>
 
-      {verdict !== 'ok' ? <VerdictBadge verdict={verdict} /> : null}
+      <QuoteSummary
+        symbol={symbol}
+        loading={quote.isLoading}
+        error={quote.error ? (quote.error as Error).message : undefined}
+        summary={summary}
+      />
 
-      {phase.kind === 'done' ? (
-        <Card>
-          <Card.Body className="items-center gap-3 py-6">
-            <Ionicons name="checkmark-circle" size={56} color={success} />
-            <Text className="text-xl font-bold text-foreground">Swap sent</Text>
-            <Text className="text-center text-sm text-muted">Your wallet submitted the transaction. It usually confirms in a few seconds.</Text>
-            <Button variant="secondary" onPress={() => Linking.openURL(`https://solscan.io/tx/${phase.signature}`)}>
-              <Button.Label>View on Solscan</Button.Label>
-            </Button>
-            <Button onPress={() => router.back()}>
-              <Button.Label>Done</Button.Label>
-            </Button>
-          </Card.Body>
-        </Card>
-      ) : (
-        <Card>
-          <Card.Body className="gap-4">
-            <Text className="text-sm text-muted">You pay (SOL, mainnet)</Text>
-            <View className="flex-row flex-wrap gap-2">
-              {AMOUNTS.map((a) => (
-                <Chip
-                  key={a}
-                  variant={a === amount ? 'primary' : 'secondary'}
-                  color={a === amount ? 'accent' : 'default'}
-                  onPress={() => {
-                    setAmount(a)
-                    setPhase({ kind: 'idle' })
-                  }}
-                >
-                  <Chip.Label>{a} SOL</Chip.Label>
-                </Chip>
-              ))}
-            </View>
-
-            <View className="gap-1 rounded-2xl bg-surface-secondary p-3">
-              {quote.isLoading ? (
-                <View className="flex-row items-center gap-2">
-                  <Spinner size="sm" />
-                  <Text className="text-sm text-muted">Getting best price from Jupiter…</Text>
-                </View>
-              ) : quote.error ? (
-                <Text className="text-sm text-danger">{(quote.error as Error).message}</Text>
-              ) : q ? (
-                <>
-                  {outTokens ? <Row k="You get about" v={`${outTokens} ${symbol}`} /> : null}
-                  <Row k="Price impact" v={`${impactPct!.toFixed(2)}%`} warn={impactPct! > 3} />
-                  <Row k="Max slippage" v={`${(q.slippageBps / 100).toFixed(1)}%`} />
-                  {route ? <Row k="Route" v={route} /> : null}
-                </>
-              ) : null}
-            </View>
-
-            {phase.kind === 'error' ? <Text className="text-sm text-danger">{phase.message}</Text> : null}
-
-            <Button size="lg" isDisabled={!q || busy} onPress={buy}>
-              {busy ? <Spinner size="sm" color="white" /> : null}
-              <Button.Label>
-                {phase.kind === 'connecting'
-                  ? 'Connecting wallet…'
-                  : phase.kind === 'building'
-                    ? 'Preparing swap…'
-                    : phase.kind === 'signing'
-                      ? 'Approve in your wallet…'
-                      : wallet.account
-                        ? `Buy with ${amount} SOL`
-                        : 'Connect wallet & buy'}
-              </Button.Label>
-            </Button>
-          </Card.Body>
-        </Card>
-      )}
-
-      <Text className="text-center text-xs text-muted">
-        Routed by Jupiter. Your wallet signs and sends the swap via Mobile Wallet Adapter; Gecko Lens never holds your funds. Not
-        financial advice.
-      </Text>
+      {phase.kind === 'error' ? (
+        <Alert status="danger">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>Swap not sent</Alert.Title>
+            <Alert.Description>{phase.message}</Alert.Description>
+          </Alert.Content>
+        </Alert>
+      ) : null}
     </Screen>
-  )
-}
-
-function Row({ k, v, warn }: { k: string; v: string; warn?: boolean }) {
-  return (
-    <View className="flex-row justify-between gap-4">
-      <Text className="text-sm text-muted">{k}</Text>
-      <Text className={`flex-shrink text-right text-sm font-semibold ${warn ? 'text-danger' : 'text-foreground'}`}>{v}</Text>
-    </View>
   )
 }

@@ -1,19 +1,46 @@
-import { useThemeColor } from 'heroui-native'
-import { PropsWithChildren } from 'react'
-import { ScrollView, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import type { PropsWithChildren, ReactNode } from 'react'
+import { RefreshControl, ScrollView, View } from 'react-native'
+import { SafeAreaView } from '@/components/layout/safe-area-view'
+import { cn } from '@/lib/utils'
 
-export function Screen({ children, scroll = true, edges }: PropsWithChildren<{ scroll?: boolean; edges?: ('top' | 'bottom')[] }>) {
-  const background = useThemeColor('background')
+type ScreenProps = PropsWithChildren<{
+  scroll?: boolean
+  edges?: ('top' | 'bottom')[]
+  header?: ReactNode
+  footer?: ReactNode
+  className?: string
+  refreshing?: boolean
+  onRefresh?: () => void
+}>
+
+/** Page shell: safe area, themed background, optional sticky header/footer and pull-to-refresh. */
+export function Screen({
+  children,
+  scroll = true,
+  edges,
+  header,
+  footer,
+  className,
+  refreshing,
+  onRefresh,
+}: ScreenProps) {
   return (
-    <SafeAreaView edges={edges ?? ['top']} style={{ flex: 1, backgroundColor: background }}>
+    <SafeAreaView edges={edges ?? ['top']} className="flex-1 bg-background">
+      {header}
       {scroll ? (
-        <ScrollView contentContainerClassName="gap-4 px-4 pb-10 pt-2" keyboardShouldPersistTaps="handled">
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName={cn('gap-5 px-5 pb-12 pt-2', className)}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
+        >
           {children}
         </ScrollView>
       ) : (
-        <View className="flex-1 gap-4 px-4 pt-2">{children}</View>
+        <View className={cn('flex-1 gap-5 px-5 pt-2', className)}>{children}</View>
       )}
+      {footer}
     </SafeAreaView>
   )
 }

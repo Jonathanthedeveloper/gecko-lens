@@ -1,21 +1,34 @@
 import { Ionicons } from '@expo/vector-icons'
-import { Tabs } from 'expo-router'
+import { Redirect, Tabs } from 'expo-router'
 import { useThemeColor } from 'heroui-native'
+import { usePreferencesStore } from '@/stores/preferences'
+
+type IconName = keyof typeof Ionicons.glyphMap
+
+function icon(active: IconName, inactive: IconName) {
+  const TabIcon = ({ color, focused }: { color: unknown; focused: boolean }) => (
+    <Ionicons name={focused ? active : inactive} color={color as string} size={24} />
+  )
+  return TabIcon
+}
 
 export default function TabsLayout() {
-  const [accent, muted, surface, border] = useThemeColor(['accent', 'muted', 'surface', 'border'])
+  const hasOnboarded = usePreferencesStore((s) => s.hasOnboarded)
+  const [accent, muted, background, border] = useThemeColor(['accent', 'muted', 'background', 'border'])
+  if (!hasOnboarded) return <Redirect href="/onboarding" />
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: accent,
-        tabBarInactiveTintColor: muted,
-        tabBarStyle: { backgroundColor: surface, borderTopColor: border },
+        tabBarActiveTintColor: accent as string,
+        tabBarInactiveTintColor: muted as string,
+        tabBarStyle: { backgroundColor: background as string, borderTopColor: border as string, paddingTop: 4 },
+        tabBarLabelStyle: { fontFamily: 'SpaceGrotesk_600SemiBold', fontSize: 11 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Scan', tabBarIcon: ({ color, size }) => <Ionicons name="scan" color={color as string} size={size} /> }} />
-      <Tabs.Screen name="watchlist" options={{ title: 'Watchlist', tabBarIcon: ({ color, size }) => <Ionicons name="star" color={color as string} size={size} /> }} />
-      <Tabs.Screen name="profile" options={{ title: 'Wallet', tabBarIcon: ({ color, size }) => <Ionicons name="wallet" color={color as string} size={size} /> }} />
+      <Tabs.Screen name="index" options={{ title: 'Scan', tabBarIcon: icon('scan', 'scan-outline') }} />
+      <Tabs.Screen name="watchlist" options={{ title: 'Watchlist', tabBarIcon: icon('star', 'star-outline') }} />
+      <Tabs.Screen name="profile" options={{ title: 'Wallet', tabBarIcon: icon('wallet', 'wallet-outline') }} />
     </Tabs>
   )
 }

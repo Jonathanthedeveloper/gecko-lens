@@ -31,14 +31,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   scan: (mint: string) => request<ScanResult>(`/v1/scan/${mint}`),
   resolve: (addresses: string[], query?: string) =>
-    request<{ candidates: Candidate[] }>('/v1/resolve', { method: 'POST', body: JSON.stringify({ addresses, query }) }).then(
-      (r) => r.candidates,
-    ),
+    request<{ candidates: Candidate[] }>('/v1/resolve', {
+      method: 'POST',
+      body: JSON.stringify({ addresses, query }),
+    }).then((r) => r.candidates),
   prices: (mints: string[]) =>
     request<{ prices: Record<string, { priceUsd: number | null; change24hPct: number | null }> }>(
       `/v1/prices?mints=${mints.join(',')}`,
     ).then((r) => r.prices),
-  swapQuote: (p: { inputMint: string; outputMint: string; amount: string }) =>
+  swapQuote: (p: { inputMint: string; outputMint: string; amount: string; slippageBps?: string }) =>
     request<SwapQuote>(`/v1/swap/quote?${new URLSearchParams(p)}`),
   swapBuild: (userPublicKey: string, quoteResponse: SwapQuote) =>
     request<{ swapTransaction: string; lastValidBlockHeight: number }>('/v1/swap/build', {
@@ -46,7 +47,9 @@ export const api = {
       body: JSON.stringify({ userPublicKey, quoteResponse }),
     }),
   nonce: () =>
-    request<{ nonce: string; domain: string; statement: string; issuedAt: string; expirationTime: string }>('/v1/auth/nonce'),
+    request<{ nonce: string; domain: string; statement: string; issuedAt: string; expirationTime: string }>(
+      '/v1/auth/nonce',
+    ),
   verifySeeker: (body: { address: string; signedMessage: string; signature: string }) =>
     request<SeekerStatus>('/v1/seeker/verify', { method: 'POST', body: JSON.stringify(body) }),
 }

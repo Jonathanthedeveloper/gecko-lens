@@ -1,84 +1,83 @@
-import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { Button, Spinner } from 'heroui-native'
+import { Alert, Button, Card, Spinner } from 'heroui-native'
 import { useEffect } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
+import { PageHeader } from '@/components/layout/page-header'
 import { Screen } from '@/components/layout/screen'
-import { TokenAvatar } from '@/components/ui/token-avatar'
-import { usd } from '@/lib/format'
-import { runIntake } from '@/features/scan/intake'
+import { EmptyState } from '@/components/ui/empty-state'
+import { CandidateList } from '@/features/scan/components/candidate-list'
+import { useIntake } from '@/features/scan/hooks'
 
 export default function IntakeScreen() {
   const router = useRouter()
   const { text, image } = useLocalSearchParams<{ text?: string; image?: string }>()
-  const { data, error, isLoading, refetch } = useQuery({
-    queryKey: ['intake', text, image],
-    queryFn: () => runIntake({ text, imageUri: image || null }),
-    retry: false,
-  })
+  const { data, error, isLoading, refetch } = useIntake(text, image)
+  const single = data?.candidates.length === 1
 
-  // Exactly one match: skip the picker.
+  // Exactly one match: go straight to the verdict.
   useEffect(() => {
-    if (data?.candidates.length === 1) router.replace(`/token/${data.candidates[0].mint}`)
-  }, [data, router])
+    if (single) router.replace(`/token/${data.candidates[0].mint}`)
+  }, [single, data, router])
+
+  const title =
+    isLoading || single
+      ? image
+        ? 'Reading screenshot'
+        : 'Finding the token'
+      : data?.candidates.length
+        ? 'Which token?'
+        : 'Gecko Lens'
 
   return (
-    <Screen>
-      <Text className="pt-4 text-2xl font-bold text-foreground">
-        {isLoading ? (image ? 'Reading screenshot…' : 'Finding the token…') : 'Which token?'}
-      </Text>
-
-      {isLoading || data?.candidates.length === 1 ? (
-        <View className="items-center py-16">
+    <Screen edges={['top', 'bottom']} header={<PageHeader back="close" title={title} />}>
+      {isLoading || single ? (
+        <View className="items-center gap-4 py-20">
           <Spinner size="lg" />
+          <Text className="text-center text-sm text-muted">
+            {image ? 'Reading the text in your screenshot on-device…' : 'Looking for a Solana contract address…'}
+          </Text>
         </View>
       ) : error ? (
-        <View className="gap-3">
-          <Text className="text-base text-danger">{(error as Error).message}</Text>
+        <>
+          <Alert status="danger">
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title>Something went wrong</Alert.Title>
+              <Alert.Description>{(error as Error).message}</Alert.Description>
+            </Alert.Content>
+          </Alert>
           <Button variant="secondary" onPress={() => refetch()}>
             <Button.Label>Try again</Button.Label>
           </Button>
-        </View>
+        </>
       ) : !data?.candidates.length ? (
-        <View className="gap-3">
-          <Text className="text-base text-foreground">No Solana token found in what you shared.</Text>
-          <Text className="text-sm text-muted">
-            Share the message that contains the contract address (CA), a pump.fun / DexScreener / GeckoTerminal link, or a
-            $TICKER.
-          </Text>
+        <>
+          <EmptyState
+            icon="search"
+            title="No token found"
+            description="Share the message that contains the contract address, a pump.fun / DexScreener / GeckoTerminal link, or a $TICKER."
+          />
           {data?.sourceText ? (
-            <View className="rounded-2xl bg-surface p-3">
-              <Text className="mb-1 text-xs font-semibold uppercase text-muted">{data.usedOcr ? 'Text we read' : 'What we got'}</Text>
-              <Text className="text-xs text-foreground" numberOfLines={8}>
+            <Card className="gap-1">
+              <Text className="text-xs font-semibold uppercase tracking-wider text-muted">
+                {data.usedOcr ? 'Text we read' : 'What we got'}
+              </Text>
+              <Text className="text-xs leading-5 text-foreground" numberOfLines={10}>
                 {data.sourceText}
               </Text>
-            </View>
+            </Card>
           ) : null}
           <Button variant="secondary" onPress={() => router.back()}>
             <Button.Label>Back</Button.Label>
           </Button>
-        </View>
+        </>
       ) : (
-        <View className="gap-2">
-          <Text className="text-sm text-muted">We found several tokens. Pick the one you meant.</Text>
-          {data.candidates.map((c) => (
-            <Pressable
-              key={c.mint}
-              onPress={() => router.replace(`/token/${c.mint}`)}
-              className="flex-row items-center gap-3 rounded-2xl bg-surface px-3 py-3"
-            >
-              <TokenAvatar uri={c.imageUrl} symbol={c.symbol} size={40} />
-              <View className="flex-1">
-                <Text className="font-semibold text-foreground">
-                  {c.symbol} <Text className="font-normal text-muted">{c.name}</Text>
-                </Text>
-                <Text className="text-xs text-muted">
-                  {c.mint.slice(0, 6)}…{c.mint.slice(-6)} · liquidity {usd(c.liquidityUsd)}
-                </Text>
-              </View>
-            </Pressable>
-          ))}
-        </View>
+        <>
+          <Text className="text-sm text-muted">
+            We found {data.candidates.length} tokens. Pick the one you meant — the most liquid is first.
+          </Text>
+          <CandidateList candidates={data.candidates} />
+        </>
       )}
     </Screen>
   )

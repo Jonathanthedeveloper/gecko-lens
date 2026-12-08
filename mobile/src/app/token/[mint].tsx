@@ -1,109 +1,104 @@
 import { Ionicons } from '@expo/vector-icons'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import * as Haptics from 'expo-haptics'
+import * as Clipboard from 'expo-clipboard'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { Button, Card, Separator, Skeleton, useThemeColor } from 'heroui-native'
-import { useEffect } from 'react'
-import { Alert, Linking, Pressable, Share, Text, View } from 'react-native'
-import { Attribution } from '@/components/ui/attribution'
-import { ReasonRow } from '@/features/token/components/reason-row'
+import { Alert, Button, Card, Skeleton, useThemeColor, useToast } from 'heroui-native'
+import { Linking, Pressable, Share, Text, View } from 'react-native'
+import { SafeAreaView } from '@/components/layout/safe-area-view'
+import { PageHeader } from '@/components/layout/page-header'
 import { Screen } from '@/components/layout/screen'
-import { Sparkline } from '@/components/ui/sparkline'
+import { Attribution } from '@/components/ui/attribution'
+import { IconButton } from '@/components/ui/icon-button'
 import { TokenAvatar } from '@/components/ui/token-avatar'
-import { VERDICT_COPY, VerdictBadge } from '@/features/token/components/verdict-badge'
-import { api } from '@/lib/api'
-import { age, pct, short, usd } from '@/lib/format'
+import { MarketCard } from '@/features/token/components/market-card'
+import { ReasonsList } from '@/features/token/components/reasons-list'
+import { VerdictHero } from '@/features/token/components/verdict-hero'
+import { shareText, toSaved, useScan } from '@/features/token/hooks'
 import { useIsWatched, useToggleWatch } from '@/features/watchlist/hooks'
-import { useRecentsStore } from '@/stores/recents'
-import { useWatchlistStore } from '@/stores/watchlist'
+import { short } from '@/lib/format'
+import { WatchlistFullError } from '@/stores/watchlist'
 
 export default function TokenScreen() {
   const { mint } = useLocalSearchParams<{ mint: string }>()
   const router = useRouter()
-  const qc = useQueryClient()
-  const foreground = useThemeColor('foreground')
-  const { data, error, isLoading, refetch, isRefetching } = useQuery({
-    queryKey: ['scan', mint],
-    queryFn: () => api.scan(mint),
-    staleTime: 30_000,
-  })
-  const toggle = useToggleWatch()
+  const { toast } = useToast()
+  const { data, error, isLoading, refetch, isRefetching } = useScan(mint)
   const watching = useIsWatched(mint)
+  const toggle = useToggleWatch()
+  const [muted, accentForeground, danger] = useThemeColor(['muted', 'accent-foreground', 'danger'])
 
-  useEffect(() => {
+  const onWatch = () => {
     if (!data) return
-    Haptics.notificationAsync(
-      data.verdict === 'avoid'
-        ? Haptics.NotificationFeedbackType.Error
-        : data.verdict === 'caution'
-          ? Haptics.NotificationFeedbackType.Warning
-          : Haptics.NotificationFeedbackType.Success,
-    ).catch(() => {})
-    const saved = { mint: data.mint, name: data.name, symbol: data.symbol, imageUrl: data.imageUrl, verdict: data.verdict, score: data.score, savedAt: Date.now() }
-    useRecentsStore.getState().push(saved)
-    useWatchlistStore.getState().update(saved)
-  }, [data])
+    toggle.mutate(toSaved(data), {
+      onSuccess: (added) =>
+        toast.show({
+          variant: added ? 'success' : 'default',
+          label: added ? `Watching ${data.symbol}` : `Removed ${data.symbol}`,
+          description: added ? 'Find it in your watchlist.' : undefined,
+        }),
+      onError: (e) =>
+        toast.show({
+          variant: 'warning',
+          label: e instanceof WatchlistFullError ? 'Watchlist full' : 'Could not update watchlist',
+          description: e.message,
+        }),
+    })
+  }
 
   const header = (
-    <View className="flex-row items-center justify-between pt-2">
-      <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel="Back">
-        <Ionicons name="chevron-back" size={26} color={foreground} />
-      </Pressable>
-      {data ? (
-        <View className="flex-row gap-5">
-          <Pressable
-            hitSlop={12}
-            accessibilityLabel="Share verdict"
-            onPress={() =>
-              Share.share({
-                message: `${data.symbol}: ${VERDICT_COPY[data.verdict].label} (${data.score}/100) on Gecko Lens\n${data.reasons
-                  .filter((r) => r.level === 'red' || r.level === 'amber')
-                  .slice(0, 3)
-                  .map((r) => `• ${r.title}`)
-                  .join('\n')}\nOn-chain data: GeckoTerminal / CoinGecko API`,
-              })
-            }
-          >
-            <Ionicons name="share-outline" size={24} color={foreground} />
-          </Pressable>
-          <Pressable
-            hitSlop={12}
-            accessibilityLabel={watching ? 'Remove from watchlist' : 'Add to watchlist'}
-            onPress={() =>
-              toggle.mutate(
-                { mint: data.mint, name: data.name, symbol: data.symbol, imageUrl: data.imageUrl, verdict: data.verdict, score: data.score, savedAt: Date.now() },
-                { onError: (e) => Alert.alert('Watchlist', (e as Error).message) },
-              )
-            }
-          >
-            <Ionicons name={watching ? 'star' : 'star-outline'} size={24} color={foreground} />
-          </Pressable>
-        </View>
-      ) : null}
-    </View>
+    <PageHeader
+      back="back"
+      title={data?.symbol}
+      subtitle={data ? 'Solana token' : undefined}
+      right={
+        data ? (
+          <>
+            <IconButton
+              icon="share-social-outline"
+              label="Share verdict"
+              onPress={() => Share.share({ message: shareText(data) })}
+            />
+            <IconButton
+              icon={watching ? 'star' : 'star-outline'}
+              tone={watching ? 'warning' : 'default'}
+              label={watching ? 'Remove from watchlist' : 'Add to watchlist'}
+              onPress={onWatch}
+            />
+          </>
+        ) : null
+      }
+    />
   )
 
   if (isLoading) {
     return (
-      <Screen>
-        {header}
-        <View className="gap-3">
-          <Skeleton className="h-12 w-2/3 rounded-xl" />
-          <Skeleton className="h-24 w-full rounded-3xl" />
-          <Skeleton className="h-32 w-full rounded-2xl" />
-          <Skeleton className="h-48 w-full rounded-2xl" />
+      <Screen header={header}>
+        <View className="flex-row items-center gap-3">
+          <Skeleton className="h-12 w-12 rounded-full" />
+          <View className="flex-1 gap-2">
+            <Skeleton className="h-5 w-1/2 rounded-md" />
+            <Skeleton className="h-3 w-1/3 rounded-md" />
+          </View>
         </View>
-        <Text className="text-center text-sm text-muted">Checking liquidity, holders, authorities and recent trades…</Text>
+        <Skeleton className="h-44 w-full rounded-3xl" />
+        <Skeleton className="h-36 w-full rounded-3xl" />
+        <Skeleton className="h-56 w-full rounded-3xl" />
+        <Text className="text-center text-sm text-muted">
+          Checking liquidity, holders, authorities and recent trades…
+        </Text>
       </Screen>
     )
   }
 
   if (error || !data) {
     return (
-      <Screen>
-        {header}
-        <Text className="text-lg font-semibold text-foreground">Couldn’t check this token</Text>
-        <Text className="text-base text-muted">{(error as Error)?.message}</Text>
+      <Screen header={header}>
+        <Alert status="danger">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>Couldn’t check this token</Alert.Title>
+            <Alert.Description>{(error as Error)?.message ?? 'Unknown error'}</Alert.Description>
+          </Alert.Content>
+        </Alert>
         <Button variant="secondary" onPress={() => refetch()}>
           <Button.Label>Try again</Button.Label>
         </Button>
@@ -111,102 +106,97 @@ export default function TokenScreen() {
     )
   }
 
-  const stats: [string, string][] = [
-    ['Price', usd(data.priceUsd)],
-    ['24h', pct(data.change24hPct)],
-    ['Liquidity', usd(data.liquidityUsd)],
-    ['FDV', usd(data.fdvUsd)],
-    ['Holders', data.holderCount?.toLocaleString('en-US') ?? '—'],
-    ['Age', age(data.poolAgeHours)],
-  ]
+  const avoid = data.verdict === 'avoid'
 
   return (
-    <Screen>
-      {header}
+    <Screen
+      header={header}
+      refreshing={isRefetching}
+      onRefresh={refetch}
+      footer={
+        <SafeAreaView edges={['bottom']} className="border-t border-border bg-background px-5 pt-3">
+          <Button
+            size="lg"
+            variant={avoid ? 'danger-soft' : 'primary'}
+            onPress={() =>
+              router.push({
+                pathname: '/buy/[mint]',
+                params: { mint: data.mint, symbol: data.symbol, verdict: data.verdict },
+              })
+            }
+          >
+            <Ionicons name="flash" size={18} color={avoid ? danger : accentForeground} />
+            <Button.Label>{avoid ? 'Buy anyway' : `Buy ${data.symbol}`}</Button.Label>
+          </Button>
+          <Text className="py-2 text-center text-[11px] text-muted">
+            Not financial advice. Signals are automated and can be wrong.
+          </Text>
+        </SafeAreaView>
+      }
+    >
       <View className="flex-row items-center gap-3">
-        <TokenAvatar uri={data.imageUrl} symbol={data.symbol} size={52} />
+        <TokenAvatar uri={data.imageUrl} symbol={data.symbol} size="lg" />
         <View className="flex-1">
-          <Text className="text-2xl font-bold text-foreground" numberOfLines={1}>
-            {data.symbol}
+          <Text className="font-display text-2xl text-foreground" numberOfLines={1}>
+            {data.name}
           </Text>
-          <Text className="text-sm text-muted" numberOfLines={1}>
-            {data.name} · {short(data.mint)}
-          </Text>
+          <Pressable
+            className="flex-row items-center gap-1 self-start"
+            accessibilityLabel="Copy token address"
+            hitSlop={8}
+            onPress={async () => {
+              await Clipboard.setStringAsync(data.mint)
+              toast.show({ label: 'Address copied', description: short(data.mint) })
+            }}
+          >
+            <Text className="font-mono text-xs text-muted">{short(data.mint)}</Text>
+            <Ionicons name="copy-outline" size={12} color={muted} />
+          </Pressable>
         </View>
       </View>
 
-      <VerdictBadge verdict={data.verdict} score={data.score} />
+      <VerdictHero data={data} />
+      <ReasonsList reasons={data.reasons} />
+      <MarketCard data={data} />
 
-      <Card>
-        <Card.Body>
-          {data.reasons.map((r, i) => (
-            <View key={r.id}>
-              {i ? <Separator /> : null}
-              <ReasonRow reason={r} />
-            </View>
-          ))}
-        </Card.Body>
+      {data.plan === 'demo' ? (
+        <Alert status="default">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Description>Some holder signals need the CoinGecko Analyst plan and were skipped.</Alert.Description>
+          </Alert.Content>
+        </Alert>
+      ) : null}
+
+      <Card className="flex-row justify-around py-3">
+        {data.socials.website ? <LinkButton icon="globe-outline" label="Website" url={data.socials.website} /> : null}
+        {data.socials.twitter ? <LinkButton icon="logo-twitter" label="X" url={data.socials.twitter} /> : null}
+        {data.socials.telegram ? (
+          <LinkButton icon="paper-plane-outline" label="Telegram" url={data.socials.telegram} />
+        ) : null}
+        <LinkButton
+          icon="analytics-outline"
+          label="Chart"
+          url={`https://www.geckoterminal.com/solana/tokens/${data.mint}`}
+        />
       </Card>
 
-      <Card>
-        <Card.Body className="gap-3">
-          <View className="flex-row items-baseline justify-between">
-            <Text className="text-xl font-bold text-foreground">{usd(data.priceUsd)}</Text>
-            <Text className={`font-semibold ${(data.change24hPct ?? 0) >= 0 ? 'text-success' : 'text-danger'}`}>
-              {pct(data.change24hPct)} 24h
-            </Text>
-          </View>
-          <Sparkline points={data.chart} up={data.change24hPct != null ? data.change24hPct >= 0 : undefined} />
-          <View className="flex-row flex-wrap">
-            {stats.map(([k, v]) => (
-              <View key={k} className="w-1/3 py-2">
-                <Text className="text-xs text-muted">{k}</Text>
-                <Text className="text-base font-semibold text-foreground">{v}</Text>
-              </View>
-            ))}
-          </View>
-          {data.topPool ? (
-            <Text className="text-xs text-muted">
-              Top pool: {data.topPool.name} on {data.topPool.dex}
-            </Text>
-          ) : null}
-        </Card.Body>
-      </Card>
-
-      <View className="flex-row gap-2">
-        <Button
-          className="flex-1"
-          size="lg"
-          variant={data.verdict === 'avoid' ? 'danger-soft' : 'primary'}
-          onPress={() => router.push({ pathname: '/buy/[mint]', params: { mint: data.mint, symbol: data.symbol, verdict: data.verdict } })}
-        >
-          <Button.Label>{data.verdict === 'avoid' ? 'Buy anyway' : `Buy ${data.symbol}`}</Button.Label>
-        </Button>
-        <Button size="lg" variant="secondary" isDisabled={isRefetching} onPress={() => refetch()}>
-          <Ionicons name="refresh" size={18} color={foreground} />
-        </Button>
-      </View>
-
-      <View className="flex-row justify-center gap-6">
-        {data.socials.website ? <LinkIcon icon="globe-outline" url={data.socials.website} /> : null}
-        {data.socials.twitter ? <LinkIcon icon="logo-twitter" url={data.socials.twitter} /> : null}
-        {data.socials.telegram ? <LinkIcon icon="paper-plane-outline" url={data.socials.telegram} /> : null}
-        <LinkIcon icon="open-outline" url={`https://www.geckoterminal.com/solana/tokens/${data.mint}`} />
-      </View>
-
-      <Text className="text-center text-xs text-muted">
-        Not financial advice. Signals are automated and can be wrong.{data.plan === 'demo' ? ' Some holder signals need the Analyst plan.' : ''}
-      </Text>
       <Attribution />
     </Screen>
   )
 }
 
-function LinkIcon({ icon, url }: { icon: keyof typeof Ionicons.glyphMap; url: string }) {
+function LinkButton({ icon, label, url }: { icon: keyof typeof Ionicons.glyphMap; label: string; url: string }) {
   const muted = useThemeColor('muted')
   return (
-    <Pressable onPress={() => Linking.openURL(url)} hitSlop={10} accessibilityRole="link">
+    <Pressable
+      onPress={() => Linking.openURL(url)}
+      hitSlop={8}
+      accessibilityRole="link"
+      className="items-center gap-1 px-2"
+    >
       <Ionicons name={icon} size={22} color={muted} />
+      <Text className="text-[11px] text-muted">{label}</Text>
     </Pressable>
   )
 }

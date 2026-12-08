@@ -15,7 +15,8 @@ export const useRecentsStore = create<RecentsStore>()(
   persist(
     (set, get) => ({
       tokens: [],
-      push: (token) => set({ tokens: [token, ...get().tokens.filter((t) => t.mint !== token.mint)].slice(0, MAX_RECENTS) }),
+      push: (token) =>
+        set({ tokens: [token, ...get().tokens.filter((t) => t.mint !== token.mint)].slice(0, MAX_RECENTS) }),
       clear: () => set({ tokens: [] }),
     }),
     { name: 'recents', version: 1, storage: createJSONStorage(() => mmkvStorage) },
