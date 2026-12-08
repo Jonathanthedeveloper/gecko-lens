@@ -240,18 +240,30 @@ export async function resolveCandidates(env: CgEnv, addresses: string[], query?:
   return [...out.values()].sort((a, b) => (b.liquidityUsd ?? -1) - (a.liquidityUsd ?? -1)).slice(0, 10)
 }
 
-export async function prices(env: CgEnv, mints: string[]) {
+export async function prices(env: CgEnv, mints: string[], { liquidity = false } = {}) {
   const list = [...new Set(mints)].slice(0, isPro(env) ? 100 : 30)
   if (!list.length) return {}
-  const res: any = await client(env).onchain.simple.networks.tokenPrice.getAddresses(list.join(','), {
-    network: NETWORK,
-    include_24hr_price_change: true,
-    include_market_cap: true,
-  })
+  const cg = client(env)
+  const chunks: string[][] = []
+  for (let i = 0; i < list.length; i += 30) chunks.push(list.slice(i, i + 30))
+  const [res, ...multis]: any[] = await Promise.all([
+    cg.onchain.simple.networks.tokenPrice.getAddresses(list.join(','), {
+      network: NETWORK,
+      include_24hr_price_change: true,
+      include_market_cap: true,
+    }),
+    // Pool reserves (liquidity) per token, used to spot liquidity being pulled.
+    ...(liquidity
+      ? chunks.map((c) => cg.onchain.networks.tokens.multi.getAddresses(c.join(','), { network: NETWORK }).catch(() => null))
+      : []),
+  ])
+  const reserves = new Map<string, number | null>()
+  for (const m of multis) for (const t of m?.data ?? []) reserves.set(t.attributes.address, num(t.attributes.total_reserve_in_usd))
   const a = res.data?.attributes ?? {}
-  const out: Record<string, { priceUsd: number | null; change24hPct: number | null }> = {}
+  const out: Record<string, { priceUsd: number | null; change24hPct: number | null; liquidityUsd?: number | null }> = {}
   for (const m of list) {
     out[m] = { priceUsd: num(a.token_prices?.[m]), change24hPct: num(a.h24_price_change_percentage?.[m]) }
+    if (liquidity) out[m].liquidityUsd = reserves.get(m) ?? null
   }
   return out
 }

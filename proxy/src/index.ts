@@ -3,6 +3,8 @@ import { CgError, prices, resolveCandidates, scanToken, type CgEnv } from './coi
 import { buildSwap, quote, type JupEnv } from './jupiter'
 import { createNonce, seekerStatus, verifySignIn, type SeekerEnv } from './seeker'
 import { html, PRIVACY_HTML, TERMS_HTML } from './legal'
+import { newLaunchRadar } from './radar'
+import { skrName, tokenBalance, walletHealth } from './wallet'
 import { X_STATUS_URL, xPostText } from './x'
 import type { QuoteResponse } from '@jup-ag/api'
 
@@ -44,6 +46,9 @@ export default {
       if (!success) return fail(429, 'Too many requests, slow down a little.')
     }
 
+    // Scans shared by radar and wallet health: a few minutes old is fine there.
+    const scanCached = (mint: string) => cached(`scan5:${mint}`, 300_000, () => scanToken(env, mint))
+
     try {
       // GET /v1/scan/:mint → verdict + stats + chart
       let m = path.match(/^\/v1\/scan\/([^/]+)$/)
@@ -75,8 +80,37 @@ export default {
       // GET /v1/prices?mints=a,b,c → { [mint]: { priceUsd, change24hPct } }
       if (path === '/v1/prices' && req.method === 'GET') {
         const mints = (url.searchParams.get('mints') ?? '').split(',').filter((a) => BASE58.test(a))
-        const key = `prices:${[...mints].sort().join(',')}`
-        return json({ prices: await cached(key, 15_000, () => prices(env, mints)) })
+        const liquidity = url.searchParams.get('liquidity') === '1'
+        const key = `prices:${liquidity ? 'l:' : ''}${[...mints].sort().join(',')}`
+        return json({ prices: await cached(key, 15_000, () => prices(env, mints, { liquidity })) })
+      }
+
+      // GET /v1/radar → newest Solana pools, each with a verdict
+      if (path === '/v1/radar' && req.method === 'GET') {
+        return json(await cached('radar', 120_000, () => newLaunchRadar(env, scanCached)))
+      }
+
+      // GET /v1/wallet/:owner/health → holdings, value, verdicts
+      m = path.match(/^\/v1\/wallet\/([^/]+)\/health$/)
+      if (m && req.method === 'GET') {
+        if (!BASE58.test(m[1])) return fail(400, 'Bad address')
+        const owner = m[1]
+        return json(await cached(`health:${owner}`, 30_000, () => walletHealth(env, owner, scanCached)))
+      }
+
+      // GET /v1/wallet/:owner/balance/:mint → raw token balance, for selling
+      m = path.match(/^\/v1\/wallet\/([^/]+)\/balance\/([^/]+)$/)
+      if (m && req.method === 'GET') {
+        if (!BASE58.test(m[1]) || !BASE58.test(m[2])) return fail(400, 'Bad address')
+        return json(await tokenBalance(env, m[1], m[2]))
+      }
+
+      // GET /v1/skr/:owner → { domain } (null when the wallet has no .skr name)
+      m = path.match(/^\/v1\/skr\/([^/]+)$/)
+      if (m && req.method === 'GET') {
+        if (!BASE58.test(m[1])) return fail(400, 'Bad address')
+        const owner = m[1]
+        return json({ domain: await cached(`skr:${owner}`, 3600_000, () => skrName(env, owner)) })
       }
 
       // GET /v1/swap/quote?inputMint&outputMint&amount[&slippageBps] → Jupiter quote (no wallet needed)
