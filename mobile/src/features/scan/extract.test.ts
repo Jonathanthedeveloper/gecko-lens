@@ -41,7 +41,12 @@ describe('normaliseOcr', () => {
   })
 
   it('removes spaces ML Kit inserts and fixes l→1 inside an address', () => {
-    const text = normaliseOcr(['Alpha Calls', 'CA:', 'DezXAZ8z7 PnrnRJj z3wXBoRgixCa6xjnB7YaBlpPB263', 'Not financial advice. DYOR.'])
+    const text = normaliseOcr([
+      'Alpha Calls',
+      'CA:',
+      'DezXAZ8z7 PnrnRJj z3wXBoRgixCa6xjnB7YaBlpPB263',
+      'Not financial advice. DYOR.',
+    ])
     expect(extractCandidates(text).addresses).toEqual([BONK])
     expect(text).toContain('Not financial advice. DYOR.')
   })

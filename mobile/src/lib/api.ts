@@ -46,6 +46,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ userPublicKey, quoteResponse }),
     }),
+  xPost: (url: string) => request<{ text: string; author: string | null }>(`/v1/x?url=${encodeURIComponent(url)}`),
   nonce: () =>
     request<{ nonce: string; domain: string; statement: string; issuedAt: string; expirationTime: string }>(
       '/v1/auth/nonce',

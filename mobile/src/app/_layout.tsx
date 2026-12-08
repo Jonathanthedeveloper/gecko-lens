@@ -15,6 +15,8 @@ import { useEffect } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { AppProviders } from '@/components/providers/app-providers'
 import { ThemeProvider } from '@/components/providers/theme-provider'
+import { AlertsBridge } from '@/features/alerts/components/alerts-bridge'
+import '@/features/alerts/task'
 import { ShareIntentHandler } from '@/features/scan/components/share-intent-handler'
 
 SplashScreen.preventAutoHideAsync().catch(() => {})
@@ -36,6 +38,7 @@ export default function RootLayout() {
           <ShareIntentProvider>
             <AppProviders>
               <ShareIntentHandler />
+              <AlertsBridge />
               <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />

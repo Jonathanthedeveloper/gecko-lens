@@ -9,6 +9,7 @@ import { Screen } from '@/components/layout/screen'
 import { Attribution } from '@/components/ui/attribution'
 import { BrandMark } from '@/components/ui/brand-mark'
 import { SectionTitle } from '@/components/ui/section-title'
+import { AlertsCard } from '@/features/alerts/components/alerts-card'
 import { BUY_AMOUNTS } from '@/features/swap/components/amount-picker'
 import { COINGECKO_API_URL, GECKOTERMINAL_URL } from '@/lib/config'
 import { type Appearance, usePreferencesStore } from '@/stores/preferences'
@@ -41,6 +42,9 @@ export default function SettingsScreen() {
           ))}
         </Tabs.List>
       </Tabs>
+
+      <SectionTitle>Alerts</SectionTitle>
+      <AlertsCard />
 
       <SectionTitle>Buying</SectionTitle>
       <Card className="gap-4">
