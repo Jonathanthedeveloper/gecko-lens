@@ -74,3 +74,22 @@ export function useBuy(refetchQuote: () => Promise<{ data?: SwapQuote }>) {
   const busy = phase.kind === 'connecting' || phase.kind === 'building' || phase.kind === 'signing'
   return { phase, setPhase, buy, busy, connected: !!wallet.account }
 }
+
+/** Raw token amount for `pct` percent of a balance; 100% sells everything, with no rounding dust left. */
+export function sellAmount(rawBalance: string, pct: number): string {
+  const raw = BigInt(rawBalance)
+  return pct >= 100 ? raw.toString() : ((raw * BigInt(Math.round(pct))) / 100n).toString()
+}
+
+/** Jupiter quote for selling `rawAmount` of `mint` back to SOL. */
+export function useSellQuote(mint: string, rawAmount: string | null) {
+  const slippageBps = usePreferencesStore((s) => s.slippageBps)
+  return useQuery({
+    queryKey: ['sell-quote', mint, rawAmount, slippageBps],
+    queryFn: () =>
+      api.swapQuote({ inputMint: mint, outputMint: SOL_MINT, amount: rawAmount!, slippageBps: String(slippageBps) }),
+    refetchInterval: 15_000,
+    retry: false,
+    enabled: rawAmount != null && rawAmount !== '0',
+  })
+}

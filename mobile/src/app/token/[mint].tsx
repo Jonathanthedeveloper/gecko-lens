@@ -18,6 +18,8 @@ import { Scanning } from '@/features/token/components/scanning'
 import { ShareSheet } from '@/features/token/components/share-sheet'
 import { toSaved, useScan } from '@/features/token/hooks'
 import { useIsWatched, useToggleWatch } from '@/features/watchlist/hooks'
+import { useSeekerWallet } from '@/components/providers/seeker-wallet-provider'
+import { useTokenBalance } from '@/features/wallet/hooks'
 import { short } from '@/lib/format'
 import { WatchlistFullError } from '@/stores/watchlist'
 
@@ -29,6 +31,8 @@ export default function TokenScreen() {
   const watching = useIsWatched(mint)
   const toggle = useToggleWatch()
   const shareRef = useRef<BottomSheetRef>(null)
+  const owner = useSeekerWallet().account?.address
+  const holds = (useTokenBalance(owner, mint).data?.amount ?? 0) > 0
   const [muted, accentForeground, danger] = useThemeColor(['muted', 'accent-foreground', 'danger'])
 
   const onWatch = () => {
@@ -115,19 +119,34 @@ export default function TokenScreen() {
       onRefresh={refetch}
       footer={
         <SafeAreaView edges={['bottom']} className="border-t border-border bg-background px-5 pt-3">
-          <Button
-            size="lg"
-            variant={avoid ? 'danger-soft' : 'primary'}
-            onPress={() =>
-              router.push({
-                pathname: '/buy/[mint]',
-                params: { mint: data.mint, symbol: data.symbol, verdict: data.verdict },
-              })
-            }
-          >
-            <Ionicons name="flash" size={18} color={avoid ? danger : accentForeground} />
-            <Button.Label>{avoid ? 'Buy anyway' : `Buy ${data.symbol}`}</Button.Label>
-          </Button>
+          <View className="flex-row gap-2">
+            {holds ? (
+              <Button
+                size="lg"
+                variant={avoid ? 'danger' : 'secondary'}
+                className="flex-1"
+                onPress={() =>
+                  router.push({ pathname: '/sell/[mint]', params: { mint: data.mint, symbol: data.symbol } })
+                }
+              >
+                <Button.Label>Sell</Button.Label>
+              </Button>
+            ) : null}
+            <Button
+              size="lg"
+              className="flex-1"
+              variant={avoid ? 'danger-soft' : 'primary'}
+              onPress={() =>
+                router.push({
+                  pathname: '/buy/[mint]',
+                  params: { mint: data.mint, symbol: data.symbol, verdict: data.verdict },
+                })
+              }
+            >
+              <Ionicons name="flash" size={18} color={avoid ? danger : accentForeground} />
+              <Button.Label>{avoid ? 'Buy anyway' : `Buy ${data.symbol}`}</Button.Label>
+            </Button>
+          </View>
           <Text className="py-2 text-center text-[11px] text-muted">
             Not financial advice. Signals are automated and can be wrong.
           </Text>

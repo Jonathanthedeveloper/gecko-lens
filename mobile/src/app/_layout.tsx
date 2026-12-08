@@ -50,6 +50,8 @@ export default function RootLayout() {
                 <Stack.Screen name="token/[mint]" />
                 <Stack.Screen name="buy/[mint]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
                 <Stack.Screen name="settings" />
+                <Stack.Screen name="wallet-health" />
+                <Stack.Screen name="sell/[mint]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
               </Stack>
             </AppProviders>
           </ShareIntentProvider>
