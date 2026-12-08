@@ -21,12 +21,34 @@ export interface Extracted {
   cashtags: string[]
 }
 
-/** OCR often breaks long addresses across lines or inserts spaces; join obvious fragments. */
+// Characters OCR confuses with base58 ones. 0, O, I and l are not valid base58, so swapping them can only help.
+const OCR_LOOKALIKES: Record<string, string> = { l: '1', I: '1', '|': '1', O: 'o', '0': 'o' }
+const OCR_RUN = /[1-9A-HJ-NP-Za-km-zIlO0|]/
+
+/**
+ * OCR often breaks long addresses across lines, inserts spaces inside them, and reads 1 as l.
+ * Rejoin fragments of address-like runs and fix look-alike characters inside those runs only.
+ */
 export function normaliseOcr(lines: string[]): string {
-  const joined = lines.join('\n')
-  // Glue fragments like "7xKX...abc\nDEF...pump" when both halves are base58-only.
-  return joined.replace(/([1-9A-HJ-NP-Za-km-z]{12,})\s*\n\s*([1-9A-HJ-NP-Za-km-z]{4,})/g, (m, a: string, b: string) =>
-    a.length + b.length >= 32 && a.length + b.length <= 44 ? a + b : m,
+  const out: string[] = []
+  for (const line of lines.join('\n').split('\n')) {
+    // A run of space-separated chunks that together look like one 32–44 char address.
+    out.push(
+      line.replace(/[1-9A-HJ-NP-Za-km-zIlO0|]{4,}(?:\s+[1-9A-HJ-NP-Za-km-zIlO0|]{3,})+/g, (m) => {
+        const glued = m.replace(/\s+/g, '')
+        return glued.length >= 32 && glued.length <= 44 && /\d/.test(glued) ? glued : m
+      }),
+    )
+  }
+  const joined = out
+    .join('\n')
+    // Glue fragments like "7xKX...abc\nDEF...pump" when both halves are address-like.
+    .replace(/([1-9A-HJ-NP-Za-km-zIlO0|]{12,})\s*\n\s*([1-9A-HJ-NP-Za-km-zIlO0|]{4,})/g, (m, a: string, b: string) =>
+      a.length + b.length >= 32 && a.length + b.length <= 44 ? a + b : m,
+    )
+  // Inside 32–44 char runs, swap look-alikes for their base58 twins.
+  return joined.replace(/[1-9A-HJ-NP-Za-km-zIlO0|]{32,44}/g, (run) =>
+    [...run].map((c) => (OCR_RUN.test(c) && OCR_LOOKALIKES[c]) || c).join(''),
   )
 }
 
