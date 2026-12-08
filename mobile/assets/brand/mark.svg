@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="iris" cx="0.42" cy="0.38" r="0.75">
+      <stop offset="0" stop-color="#FBE38A"/>
+      <stop offset="0.45" stop-color="#E9C24A"/>
+      <stop offset="1" stop-color="#9BD63A"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(-5 -5)">
+    <line x1="690" y1="690" x2="846" y2="846" stroke="#B4F03C" stroke-width="104" stroke-linecap="round"/>
+    <circle cx="468" cy="468" r="290" fill="#0C1410" stroke="#B4F03C" stroke-width="64"/>
+    <circle cx="468" cy="468" r="222" fill="url(#iris)"/>
+    <path d="M468 262 C 528 370, 528 566, 468 674 C 408 566, 408 370, 468 262 Z" fill="#0C1410"/>
+    <circle cx="552" cy="372" r="30" fill="#FFFFFF" opacity="0.92"/>
+  </g>
+</svg>

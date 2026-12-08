@@ -6,3 +6,106 @@
 @source './app';
 @source './components';
 @source './features';
+
+/*
+ * Gecko Lens brand.
+ * Ink (#0C1410) + Lime (#B4F03C) + Gecko gold (#F2C14E). Lime is the accent in dark mode;
+ * light mode uses a deeper leaf green so white button labels keep AA contrast.
+ */
+@theme {
+  --radius: 0.75rem;
+  --field-radius: 1rem;
+
+  --color-ink: #0c1410;
+  --color-lime: #b4f03c;
+  --color-leaf: #3d8b1f;
+  --color-gold: #f2c14e;
+
+  --font-display: 'SpaceGrotesk_700Bold';
+  --font-display-semibold: 'SpaceGrotesk_600SemiBold';
+  --font-display-medium: 'SpaceGrotesk_500Medium';
+}
+
+@layer theme {
+  :root {
+    @variant light {
+      --background: #f4f6f0;
+      --foreground: #0c1410;
+
+      --surface: #ffffff;
+      --surface-foreground: var(--foreground);
+      --surface-secondary: #eef2e8;
+      --surface-secondary-foreground: var(--foreground);
+      --surface-tertiary: #e4eadc;
+      --surface-tertiary-foreground: var(--foreground);
+
+      --overlay: #ffffff;
+      --overlay-foreground: var(--foreground);
+
+      --muted: #5c6a5f;
+
+      --default: #e6ece0;
+      --default-foreground: var(--foreground);
+
+      --accent: #3d8b1f;
+      --accent-foreground: #ffffff;
+
+      --field-background: #ffffff;
+      --field-foreground: var(--foreground);
+
+      --success: #1f9d55;
+      --success-foreground: #ffffff;
+      --warning: #d99a06;
+      --warning-foreground: #0c1410;
+      --danger: #e0434b;
+      --danger-foreground: #ffffff;
+
+      --segment: #ffffff;
+      --segment-foreground: var(--foreground);
+
+      --border: #dce3d4;
+      --separator: #c8d1be;
+      --link: #3d8b1f;
+    }
+
+    @variant dark {
+      --background: #090e0b;
+      --foreground: #eef5ea;
+
+      --surface: #121a15;
+      --surface-foreground: var(--foreground);
+      --surface-secondary: #19231d;
+      --surface-secondary-foreground: var(--foreground);
+      --surface-tertiary: #202c24;
+      --surface-tertiary-foreground: var(--foreground);
+
+      --overlay: #141d17;
+      --overlay-foreground: var(--foreground);
+
+      --muted: #8e9c92;
+
+      --default: #1d2820;
+      --default-foreground: var(--foreground);
+
+      --accent: #b4f03c;
+      --accent-foreground: #0c1410;
+
+      --field-background: #121a15;
+      --field-foreground: var(--foreground);
+
+      --success: #3dd68c;
+      --success-foreground: #0c1410;
+      --warning: #f5b83d;
+      --warning-foreground: #0c1410;
+      --danger: #ff6369;
+      --danger-foreground: #0c1410;
+
+      --segment: #222e26;
+      --segment-foreground: var(--foreground);
+
+      --border: #1f2b23;
+      --separator: #2c3a31;
+      --link: #b4f03c;
+    }
+  }
+}
