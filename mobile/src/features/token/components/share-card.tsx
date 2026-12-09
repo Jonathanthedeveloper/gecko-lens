@@ -3,6 +3,7 @@ import { type ComponentRef, forwardRef } from 'react'
 import { Text, View } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
 import { BrandMark } from '@/components/ui/brand-mark'
+import { IMAGE_HEADERS } from '@/components/ui/token-avatar'
 import { pct, usd } from '@/lib/format'
 import type { ScanResult } from '../types'
 import { VERDICT } from '../verdict'
@@ -46,7 +47,7 @@ export const ShareCard = forwardRef<ComponentRef<typeof View>, { data: ScanResul
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18 }}>
         {data.imageUrl ? (
-          <Image source={data.imageUrl} style={{ width: 44, height: 44, borderRadius: 22 }} />
+          <Image source={{ uri: data.imageUrl, headers: IMAGE_HEADERS }} style={{ width: 44, height: 44, borderRadius: 22 }} />
         ) : (
           <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.line }} />
         )}
