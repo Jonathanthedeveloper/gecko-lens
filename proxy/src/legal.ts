@@ -1,20 +1,22 @@
-// Privacy policy and terms, served by the worker so the dApp Store listing has stable URLs.
-const UPDATED = '8 December 2026'
+// Landing page, privacy policy and terms, served by the worker so the dApp Store listing has stable URLs.
+const UPDATED = '9 December 2026'
+const CONTACT = 'hello@jonathanamobi.com'
 
 const page = (title: string, body: string) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title} · Gecko Lens</title>
 <style>
-:root{color-scheme:light dark;--bg:#f4f6f0;--fg:#0c1410;--muted:#5b6b5f;--accent:#3d8b1f}
-@media(prefers-color-scheme:dark){:root{--bg:#090e0b;--fg:#eaf2e4;--muted:#8a9a8e;--accent:#b4f03c}}
+:root{color-scheme:light dark;--bg:#f5f5f6;--fg:#111113;--muted:#64646c;--accent:#3d8b1f}
+@media(prefers-color-scheme:dark){:root{--bg:#0a0a0b;--fg:#f2f2f3;--muted:#8e8e96;--accent:#b4f03c}}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 main{max-width:680px;margin:0 auto;padding:40px 20px 64px}
 h1{font-size:28px;margin:0 0 4px}h2{font-size:18px;margin:28px 0 6px}
 p,li{color:var(--fg)}small,.muted{color:var(--muted)}a{color:var(--accent)}
 </style></head><body><main>
-<p class="muted"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
+<p class="muted"><a href="/">Gecko Lens</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
 <h1>${title}</h1><p class="muted">Last updated ${UPDATED}</p>
 ${body}
+<h2>Contact</h2><p>Questions or requests: <a href="mailto:${CONTACT}">${CONTACT}</a></p>
 </main></body></html>`
 
 export const PRIVACY_HTML = page(
@@ -66,6 +68,35 @@ export const TERMS_HTML = page(
 <p>Gecko Lens is provided as is, without warranties of any kind. To the extent the law allows, we are not liable for losses from using it or from trades you make.</p>
 `,
 )
+
+export const LANDING_HTML = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gecko Lens · Is it a rug?</title>
+<meta name="description" content="Check any Solana token before you buy. Share a post, screenshot or address and get a plain-language rug verdict from CoinGecko on-chain data.">
+<style>
+:root{color-scheme:light dark;--bg:#f5f5f6;--fg:#111113;--muted:#64646c;--accent:#3d8b1f;--card:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0a0a0b;--fg:#f2f2f3;--muted:#8e8e96;--accent:#b4f03c;--card:#141416}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:680px;margin:0 auto;padding:56px 20px 64px}
+h1{font-size:40px;line-height:1.1;margin:0 0 8px}h2{font-size:18px;margin:0 0 4px}
+.muted{color:var(--muted)}a{color:var(--accent)}
+ul{list-style:none;padding:0;display:grid;gap:12px;margin:32px 0}
+li{background:var(--card);border-radius:12px;padding:16px 18px}
+</style></head><body><main>
+<p class="muted">Gecko Lens · for Solana Seeker</p>
+<h1>Is it a rug?</h1>
+<p>Check any Solana token before you buy. Share a post from X or Telegram, a screenshot, or a contract address to Gecko Lens and get a plain-language verdict in seconds, built on CoinGecko on-chain data.</p>
+<ul>
+<li><h2>Instant verdicts</h2><span class="muted">Liquidity, holder concentration, mint and freeze authority, pool age and sell pressure, explained in plain words.</span></li>
+<li><h2>Watchlist and alerts</h2><span class="muted">Hear when a watched token moves, its liquidity is pulled, or its verdict changes.</span></li>
+<li><h2>Wallet health</h2><span class="muted">See which of your holdings carry red flags, and sell back to SOL.</span></li>
+<li><h2>New-launch radar</h2><span class="muted">The newest Solana pools, each with a verdict as it appears.</span></li>
+<li><h2>Purchase in one tap</h2><span class="muted">Best price via Jupiter, signed in your own wallet with Mobile Wallet Adapter. Gecko Lens never holds your funds.</span></li>
+</ul>
+<p class="muted">Available on the Solana dApp Store. Not financial advice.</p>
+<p><a href="/privacy">Privacy policy</a> · <a href="/terms">Terms of use</a> · <a href="mailto:${CONTACT}">${CONTACT}</a></p>
+<p class="muted">On-chain data by GeckoTerminal · Powered by CoinGecko API</p>
+</main></body></html>`
 
 export const html = (body: string) =>
   new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600' } })

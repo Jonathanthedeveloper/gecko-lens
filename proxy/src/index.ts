@@ -2,7 +2,7 @@
 import { CgError, prices, resolveCandidates, scanToken, type CgEnv } from './coingecko'
 import { buildSwap, quote, type JupEnv } from './jupiter'
 import { createNonce, seekerStatus, verifySignIn, type SeekerEnv } from './seeker'
-import { html, PRIVACY_HTML, TERMS_HTML } from './legal'
+import { html, LANDING_HTML, PRIVACY_HTML, TERMS_HTML } from './legal'
 import { newLaunchRadar, RADAR_MAX_PAGE } from './radar'
 import { skrName, tokenBalance, walletHealth } from './wallet'
 import { X_STATUS_URL, xPostText } from './x'
@@ -52,7 +52,8 @@ export default {
     const url = new URL(req.url)
     const path = url.pathname
 
-    if (path === '/' || path === '/health') return json({ ok: true, plan: env.COINGECKO_PLAN ?? 'demo' })
+    if (path === '/') return html(LANDING_HTML)
+    if (path === '/health') return json({ ok: true, plan: env.COINGECKO_PLAN ?? 'demo' })
     if (path === '/privacy') return html(PRIVACY_HTML)
     if (path === '/terms') return html(TERMS_HTML)
 

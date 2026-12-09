@@ -5,7 +5,7 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 # "pro" uses https://pro-api.coingecko.com (Analyst key), "demo" uses https://api.coingecko.com (Demo key).
-COINGECKO_PLAN = "demo"
+COINGECKO_PLAN = "pro"
 SIWS_DOMAIN = "geckolens.app"
 
 # Per-IP limit so nobody can burn our CoinGecko credits through the proxy.
