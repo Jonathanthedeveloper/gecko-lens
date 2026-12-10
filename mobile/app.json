@@ -2,7 +2,7 @@
   "expo": {
     "name": "Gecko Lens",
     "slug": "gecko-lens",
-    "version": "1.0.0",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "geckolens",
@@ -18,11 +18,15 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "blockedPermissions": [
-        "android.permission.SYSTEM_ALERT_WINDOW"
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
       "predictiveBackGestureEnabled": false,
       "package": "app.geckolens",
-      "versionCode": 1
+      "versionCode": 4
     },
     "web": {
       "output": "static",
@@ -64,7 +68,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Gecko Lens reads the screenshot you pick to find a token address."
+          "photosPermission": "Gecko Lens reads the screenshot you pick to find a token address.",
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ],
       "expo-background-task",
@@ -103,6 +109,17 @@
       "typedRoutes": true
     },
     "backgroundColor": "#F5F5F6",
-    "primaryColor": "#3D8B1F"
+    "primaryColor": "#3D8B1F",
+    "owner": "human_who_codes",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "2470b1f7-a334-4f90-9efe-ed0ac31b8261"
+      }
+    }
   }
 }
