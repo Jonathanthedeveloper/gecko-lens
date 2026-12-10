@@ -102,7 +102,15 @@
         }
       ],
       "./plugins/with-dapp-store-signing",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "useLegacyPackaging": true
+          }
+        }
+      ]
     ],
     "experiments": {
       "reactCompiler": true,
