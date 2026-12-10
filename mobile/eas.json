@@ -21,7 +21,7 @@
       "credentialsSource": "local",
       "env": {
         "EXPO_PUBLIC_API_URL": "https://gecko-lens-api.gecko-lens-api.workers.dev",
-        "ORG_GRADLE_PROJECT_reactNativeArchitectures": "arm64-v8a,x86_64"
+        "ORG_GRADLE_PROJECT_reactNativeArchitectures": "arm64-v8a"
       },
       "android": {
         "buildType": "apk"
