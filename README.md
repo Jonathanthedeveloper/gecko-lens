@@ -4,7 +4,7 @@
 
 Built for the Long Tail hackathon, Seeker Mobile Apps track (CoinGecko API × Solana Mobile). Native Android app (Expo, started from `npx solana-mobile@latest create --template expo-kit-minimal`).
 
-> 📦 **APK:** [Download gecko-lens-1.0.4.apk](https://r2.solanaappstore.com/a/7e2a3573570a6b3b91c71c3827576b58da609a0324f2648bcec77bb92bf71445.apk) (33 MB, signed release hosted by the Solana dApp Store; the filename is its SHA-256) · 🎬 **Demo video:** _coming soon_ · 🏪 **Live on the Solana dApp Store** (search "Gecko Lens" on a Seeker)
+> 📦 **APK:** [Download gecko-lens-1.0.4.apk](https://r2.solanaappstore.com/a/7e2a3573570a6b3b91c71c3827576b58da609a0324f2648bcec77bb92bf71445.apk) (33 MB, signed release hosted by the Solana dApp Store; the filename is its SHA-256) · 🎬 **Demo video:** [Watch on YouTube](https://youtu.be/nNE1q-NhUUc) (2:23) · 🏪 **Live on the Solana dApp Store** (search "Gecko Lens" on a Seeker)
 
 | Looks OK | Avoid | New-launch radar | One-tap buy |
 |---|---|---|---|
