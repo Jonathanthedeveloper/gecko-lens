@@ -20,6 +20,13 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Client, createDefaultClient, SolanaCluster } from '@wallet-ui/react-native-kit'
 import { createContext, PropsWithChildren, useContext, useMemo } from 'react'
+import { Platform } from 'react-native'
+import { MwaWallet } from '@/lib/mwa-wallet'
+
+// Seeker Connect targets the Seeker's own wallet. Elsewhere use plain MWA (one session per request),
+// which every MWA wallet (Phantom, Solflare, Jupiter, Fake Wallet) accepts.
+const IS_SEEKER = Platform.OS === 'android' && (Platform.constants as { Model?: string }).Model === 'Seeker'
+const Backend = (IS_SEEKER ? SeekerConnect : MwaWallet) as unknown as typeof SeekerConnect
 
 export interface SeekerWalletAccount {
   address: Address
@@ -59,8 +66,8 @@ export function SeekerWalletProvider({
   const { data: authorization } = useQuery({
     queryKey,
     queryFn: async () => {
-      await SeekerConnect.configure({ chain, identity })
-      const restored = await SeekerConnect.restore()
+      await Backend.configure({ chain, identity })
+      const restored = await Backend.restore()
       return restored?.chain === chain ? restored : null
     },
   })
@@ -70,8 +77,8 @@ export function SeekerWalletProvider({
     const account = toAccount(authorization)
 
     async function seeker() {
-      await SeekerConnect.configure({ chain, identity })
-      return SeekerConnect
+      await Backend.configure({ chain, identity })
+      return Backend
     }
 
     async function setAuthorization(next: StoredAuthorization | null) {
