@@ -10,3 +10,4 @@ node_modules/
 !debug.keystore
 mobile/store/out/
 PLAN.md
+mobile/store/video/
