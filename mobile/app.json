@@ -2,7 +2,7 @@
   "expo": {
     "name": "Gecko Lens",
     "slug": "gecko-lens",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "geckolens",
@@ -26,7 +26,7 @@
       ],
       "predictiveBackGestureEnabled": false,
       "package": "app.geckolens",
-      "versionCode": 4
+      "versionCode": 5
     },
     "web": {
       "output": "static",

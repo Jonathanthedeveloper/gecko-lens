@@ -26,7 +26,7 @@ export async function createNonce(env: SeekerEnv) {
   const nonce = head + (await hmac(env.NONCE_SECRET, head))
   return {
     nonce,
-    domain: env.SIWS_DOMAIN ?? 'geckolens.app',
+    domain: env.SIWS_DOMAIN ?? 'gecko-lens-api.gecko-lens-api.workers.dev',
     statement: 'Sign in to Gecko Lens to unlock Seeker perks. This costs nothing and sends no transaction.',
     issuedAt: new Date().toISOString(),
     expirationTime: new Date(expires).toISOString(),
@@ -49,7 +49,7 @@ export async function verifySignIn(env: SeekerEnv, body: { address: string; sign
   const signedAddress = lines[1]?.trim()
   const nonce = lines.find((l) => l.startsWith('Nonce: '))?.slice(7).trim() ?? ''
 
-  if (domain !== (env.SIWS_DOMAIN ?? 'geckolens.app')) throw new Error('Wrong sign-in domain')
+  if (domain !== (env.SIWS_DOMAIN ?? 'gecko-lens-api.gecko-lens-api.workers.dev')) throw new Error('Wrong sign-in domain')
   if (signedAddress !== body.address) throw new Error('Address does not match the signed message')
   if (!(await checkNonce(env, nonce))) throw new Error('Sign-in expired, try again')
 

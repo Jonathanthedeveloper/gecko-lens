@@ -7,6 +7,7 @@ import { newLaunchRadar, RADAR_MAX_PAGE } from './radar'
 import { skrName, tokenBalance, walletHealth } from './wallet'
 import { X_STATUS_URL, xPostText } from './x'
 import type { QuoteResponse } from '@jup-ag/api'
+import { ASSET_LINKS, FAVICON_PNG } from './well-known'
 
 interface Env extends CgEnv, SeekerEnv, JupEnv {
   RATE_LIMITER?: { limit(opts: { key: string }): Promise<{ success: boolean }> }
@@ -53,6 +54,8 @@ export default {
     const path = url.pathname
 
     if (path === '/') return html(LANDING_HTML)
+    if (path === '/.well-known/assetlinks.json') return json(ASSET_LINKS)
+    if (path === '/favicon.png') return new Response(FAVICON_PNG, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } })
     if (path === '/health') return json({ ok: true, plan: env.COINGECKO_PLAN ?? 'demo' })
     if (path === '/privacy') return html(PRIVACY_HTML)
     if (path === '/terms') return html(TERMS_HTML)
