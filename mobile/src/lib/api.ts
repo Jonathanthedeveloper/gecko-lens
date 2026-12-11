@@ -1,3 +1,4 @@
+import { AppState } from 'react-native'
 import { API_URL } from './config'
 import type { Candidate } from '@/features/scan/types'
 import type { SeekerStatus } from '@/features/seeker/types'
@@ -15,16 +16,35 @@ export class ApiError extends Error {
   }
 }
 
+/** Resolves once the app is in the foreground. Some Android skins (MIUI) block network for background apps,
+ * and a wallet hands control back a moment before the app is active again. */
+function whenActive(timeoutMs = 4000): Promise<void> {
+  if (AppState.currentState === 'active') return Promise.resolve()
+  return new Promise((resolve) => {
+    const timer = setTimeout(done, timeoutMs)
+    const sub = AppState.addEventListener('change', (state) => state === 'active' && done())
+    function done() {
+      clearTimeout(timer)
+      sub.remove()
+      resolve()
+    }
+  })
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  let res: Response
-  try {
-    res = await fetch(`${API_URL}${path}`, {
-      ...init,
-      headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) },
-    })
-  } catch {
-    throw new ApiError(0, 'No connection. Check your internet and try again.')
+  let res: Response | undefined
+  for (let attempt = 0; attempt < 2 && !res; attempt++) {
+    await whenActive()
+    try {
+      res = await fetch(`${API_URL}${path}`, {
+        ...init,
+        headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) },
+      })
+    } catch {
+      if (attempt === 0) await new Promise((r) => setTimeout(r, 1200))
+    }
   }
+  if (!res) throw new ApiError(0, 'No connection. Check your internet and try again.')
   const body = await res.json().catch(() => ({}))
   if (!res.ok) throw new ApiError(res.status, body?.error ?? body?.errorMessage ?? `Request failed (${res.status})`)
   return body as T
