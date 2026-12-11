@@ -5,8 +5,10 @@ import {
   SeekerSignInResult,
   StoredAuthorization,
 } from '@solana-mobile/seeker-connect-react-native'
+import { fromUint8Array } from 'js-base64'
 import {
   Address,
+  Base64EncodedWireTransaction,
   appendTransactionMessageInstructions,
   compileTransaction,
   createTransactionMessage,
@@ -126,6 +128,13 @@ export function SeekerWalletProvider({
       },
       async signAndSendTransaction(transaction) {
         connected()
+        if (!IS_SEEKER) {
+          // Plain MWA: the wallet only signs (quick), the app broadcasts. Wallets that also send keep the
+          // session open while they submit, and the session can be cancelled before the answer arrives.
+          const [signed] = await (await seeker()).signTransactions([transaction])
+          const wire = fromUint8Array(signed) as Base64EncodedWireTransaction
+          return await client.rpc.sendTransaction(wire, { encoding: 'base64', skipPreflight: true, maxRetries: 5n }).send()
+        }
         const [signature] = await (await seeker()).signAndSendTransactions([transaction])
         return getBase58Decoder().decode(signature)
       },
