@@ -25,7 +25,6 @@ Built for the Long Tail hackathon, Seeker Mobile Apps track (CoinGecko API × So
 |---|---|
 | `mobile/` | Expo / React Native app (Uniwind + HeroUI Native, Seeker Connect, MWA) |
 | `proxy/` | Cloudflare Worker that holds the CoinGecko and Jupiter keys (official SDKs), scores tokens, builds swaps and verifies Seeker perks |
-| `PLAN.md` | Build plan |
 
 The app uses feature folders: `mobile/src/{app,components,features,hooks,lib,stores}`, with `features/<name>/{types.ts,hooks.ts,components/}` (scan, token, swap, watchlist, seeker, alerts, widget) and zustand + MMKV stores in `stores/`.
 

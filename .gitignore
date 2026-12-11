@@ -9,3 +9,4 @@ node_modules/
 *.keystore
 !debug.keystore
 mobile/store/out/
+PLAN.md
