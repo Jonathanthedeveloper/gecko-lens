@@ -15,24 +15,23 @@ import type {
 import { transact, type MobileWallet } from '@solana-mobile/mobile-wallet-adapter-protocol'
 import { getBase58Decoder, getBase58Encoder } from '@solana/kit'
 import { fromUint8Array, toUint8Array } from 'js-base64'
-import { createMMKV } from 'react-native-mmkv'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 
-const storage = createMMKV({ id: 'gecko-lens-mwa' })
-const KEY = 'authorization'
+const KEY = 'mwa-authorization'
 
 let config: { chain: string; identity: DappIdentity } | null = null
 
 const b58 = (bytes: Uint8Array) => getBase58Decoder().decode(bytes)
 const fromB58 = (address: string) => new Uint8Array(getBase58Encoder().encode(address))
 
-function load(): StoredAuthorization | null {
-  const raw = storage.getString(KEY)
+async function load(): Promise<StoredAuthorization | null> {
+  const raw = await AsyncStorage.getItem(KEY)
   return raw ? (JSON.parse(raw) as StoredAuthorization) : null
 }
 
-function save(next: StoredAuthorization | null) {
-  if (next) storage.set(KEY, JSON.stringify(next))
-  else storage.remove(KEY)
+async function save(next: StoredAuthorization | null) {
+  if (next) await AsyncStorage.setItem(KEY, JSON.stringify(next))
+  else await AsyncStorage.removeItem(KEY)
 }
 
 function settings() {
@@ -46,17 +45,17 @@ type AuthorizeParams = Parameters<MobileWallet['authorize']>[0] & { chain?: unkn
 /** Authorizes inside the session: the cached token first, a fresh prompt if the wallet refuses it. */
 async function authorize(wallet: MobileWallet, signIn?: SeekerSignInPayload): Promise<AuthResult> {
   const { chain, identity } = settings()
-  const cached = load()
+  const cached = await load()
   const base = { identity, chain, ...(signIn ? { sign_in_payload: signIn } : {}) } as unknown as AuthorizeParams
   let result: AuthResult
   try {
     result = await wallet.authorize((cached?.authToken ? { ...base, auth_token: cached.authToken } : base) as AuthorizeParams)
   } catch (error) {
     if (!cached?.authToken) throw error
-    save(null)
+    await save(null)
     result = await wallet.authorize(base)
   }
-  save({
+  await save({
     accounts: result.accounts.map((a) => ({ address: b58(toUint8Array(a.address)), label: a.label })),
     authToken: result.auth_token,
     chain,
@@ -74,10 +73,10 @@ export const MwaWallet = {
   },
   async connect() {
     await transact((wallet) => authorize(wallet))
-    return load()!
+    return (await load())!
   },
   async disconnect() {
-    save(null)
+    await save(null)
   },
   async signIn(payload?: SeekerSignInPayload): Promise<SeekerSignInResult> {
     const result = await transact((wallet) => authorize(wallet, payload))
