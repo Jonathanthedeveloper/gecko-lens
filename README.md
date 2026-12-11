@@ -4,7 +4,11 @@
 
 Built for the Long Tail hackathon, Seeker Mobile Apps track (CoinGecko API × Solana Mobile). Native Android app (Expo, started from `npx solana-mobile@latest create --template expo-kit-minimal`).
 
-> 📦 APK: _coming soon (GitHub release)_ · 🎬 Demo video: _coming soon_
+> 📦 **APK:** [gecko-lens-1.0.3.apk](https://github.com/Jonathanthedeveloper/gecko-lens/releases/latest) (GitHub release) · 🎬 **Demo video:** _coming soon_ · 🏪 **Live on the Solana dApp Store** (search "Gecko Lens" on a Seeker)
+
+| Looks OK | Avoid | New-launch radar | One-tap buy |
+|---|---|---|---|
+| <img src="docs/screenshots/verdict-looks-ok.png" width="200"> | <img src="docs/screenshots/verdict-avoid.png" width="200"> | <img src="docs/screenshots/radar.png" width="200"> | <img src="docs/screenshots/buy.png" width="200"> |
 
 ## What it does
 
@@ -49,13 +53,11 @@ To test the wallet flow on an emulator, install **Fake Wallet** from the [Mobile
 
 APK: `eas build -p android --profile preview` (or add `--local`).
 
-**dApp Store release APK** (signed locally, never with the debug key). Create a keystore **outside the repo**, then put its path and passwords in `~/.gradle/gradle.properties` (not the project's):
-```properties
-dappKeystorePath=/absolute/path/to/gecko-lens-dapp-store.keystore
-dappKeystorePwd=...
-dappKeyPwd=...
+**dApp Store release APK** (signed locally with the release keystore, never the debug key). Create a keystore **outside the repo** and point a git-ignored `mobile/credentials.json` at it (`android.keystore.keystorePath`, `keystorePassword`, `keyAlias: gecko-lens`, `keyPassword`). Bump `version` and `android.versionCode` in `app.json`, then:
+```bash
+eas build --local --platform android --profile dapp-store --output gecko-lens.apk
 ```
-The key alias is `gecko-lens`. `npm run build:release` writes `android/app/build/outputs/apk/release/app-release.apk`; check it with `apksigner verify --print-certs` before uploading. Store assets: `mobile/assets/brand/icon-512.png`, `banner-1200x600.png`. Privacy policy and terms are served by the Worker at `/privacy` and `/terms`.
+The `dapp-store` profile in `eas.json` bakes in the live Worker URL and builds arm64-v8a only. Check the result with `apksigner verify --print-certs` before uploading, and upload the file itself to the publisher portal (an APK pulled from a URL can be stored as `.bin` and fail review). Store assets: `mobile/assets/brand/icon-512.png`, `banner-1200x600.png`. Privacy policy and terms are served by the Worker at `/privacy` and `/terms`.
 
 ## How CoinGecko API is used
 
