@@ -18,7 +18,7 @@ export class ApiError extends Error {
 
 /** Resolves once the app is in the foreground. Some Android skins (MIUI) block network for background apps,
  * and a wallet hands control back a moment before the app is active again. */
-function whenActive(timeoutMs = 4000): Promise<void> {
+export function whenActive(timeoutMs = 4000): Promise<void> {
   if (AppState.currentState === 'active') return Promise.resolve()
   return new Promise((resolve) => {
     const timer = setTimeout(done, timeoutMs)

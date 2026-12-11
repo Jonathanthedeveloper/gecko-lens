@@ -23,6 +23,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Client, createDefaultClient, SolanaCluster } from '@wallet-ui/react-native-kit'
 import { createContext, PropsWithChildren, useContext, useMemo } from 'react'
 import { Platform } from 'react-native'
+import { whenActive } from '@/lib/api'
 import { MwaWallet } from '@/lib/mwa-wallet'
 
 // Seeker Connect targets the Seeker's own wallet. Elsewhere use plain MWA (one session per request),
@@ -133,6 +134,7 @@ export function SeekerWalletProvider({
           // session open while they submit, and the session can be cancelled before the answer arrives.
           const [signed] = await (await seeker()).signTransactions([transaction])
           const wire = fromUint8Array(signed) as Base64EncodedWireTransaction
+          await whenActive(60_000) // wallets often stay in front until Back; background apps may have no network
           return await client.rpc.sendTransaction(wire, { encoding: 'base64', skipPreflight: true, maxRetries: 5n }).send()
         }
         const [signature] = await (await seeker()).signAndSendTransactions([transaction])
