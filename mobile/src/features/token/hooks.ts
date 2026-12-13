@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import * as Haptics from 'expo-haptics'
 import { useEffect } from 'react'
 import { api } from '@/lib/api'
+import { API_URL } from '@/lib/config'
+import { shareLink } from '@/lib/links'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useRecentsStore } from '@/stores/recents'
 import { useWatchlistStore } from '@/stores/watchlist'
@@ -53,7 +55,7 @@ export function shareText(d: ScanResult) {
   return [
     `${d.symbol}: ${d.verdict === 'avoid' ? 'AVOID' : d.verdict === 'caution' ? 'CAUTION' : 'LOOKS OK'} (${d.score}/100) on Gecko Lens`,
     ...flags,
-    `https://www.geckoterminal.com/solana/tokens/${d.mint}`,
+    shareLink(API_URL, d.mint),
     'On-chain data: GeckoTerminal / CoinGecko API',
   ].join('\n')
 }

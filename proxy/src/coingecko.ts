@@ -60,6 +60,8 @@ export interface ScanResult {
   holderCount: number | null
   poolAgeHours: number | null
   topPool: { address: string; name: string; dex: string } | null
+  /** Raw ownership numbers the app's alerts compare between checks (null = not reported on this plan). */
+  risk: { devHoldingPct: number | null; largestHolderPct: number | null; holderCount: number | null }
   verdict: ReturnType<typeof scoreSignals>['verdict']
   score: number
   reasons: ReturnType<typeof scoreSignals>['reasons']
@@ -180,6 +182,11 @@ export async function scanToken(env: CgEnv, mint: string): Promise<ScanResult> {
     topPool: top
       ? { address: top.attributes.address, name: top.attributes.name, dex: top.relationships?.dex?.data?.id ?? '' }
       : null,
+    risk: {
+      devHoldingPct: signals.devHoldingPct,
+      largestHolderPct: signals.largestHolderPct,
+      holderCount: signals.holderCount,
+    },
     ...scored,
     chart,
     socials: {
@@ -238,6 +245,36 @@ export async function resolveCandidates(env: CgEnv, addresses: string[], query?:
   }
 
   return [...out.values()].sort((a, b) => (b.liquidityUsd ?? -1) - (a.liquidityUsd ?? -1)).slice(0, 10)
+}
+
+export interface TokenMeta {
+  name: string
+  symbol: string
+  imageUrl: string | null
+}
+
+/** Names, symbols and logos for up to 60 mints in a couple of calls (no per-token fan-out). */
+export async function tokenMeta(env: CgEnv, mints: string[]): Promise<Record<string, TokenMeta>> {
+  const list = [...new Set(mints)].slice(0, 60)
+  if (!list.length) return {}
+  const cg = client(env)
+  const chunks: string[][] = []
+  for (let i = 0; i < list.length; i += 30) chunks.push(list.slice(i, i + 30))
+  const results = await Promise.all(
+    chunks.map((c) =>
+      cg.onchain.networks.tokens.multi
+        .getAddresses(c.join(','), { network: NETWORK })
+        .catch(() => null as any),
+    ),
+  )
+  const out: Record<string, TokenMeta> = {}
+  for (const res of results as any[]) {
+    for (const t of res?.data ?? []) {
+      const a = t.attributes
+      out[a.address] = { name: a.name, symbol: a.symbol, imageUrl: a.image_url ?? null }
+    }
+  }
+  return out
 }
 
 export async function prices(env: CgEnv, mints: string[], { liquidity = false } = {}) {

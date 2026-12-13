@@ -1,7 +1,7 @@
 // Wallet health: every SPL token a wallet holds, valued and run through the rug check.
 import { getPrimarySkrDomain, getSkrDomains } from '@solana-mobile/skr-domain'
 import { address, createSolanaRpc } from '@solana/kit'
-import { prices, type CgEnv, type ScanResult } from './coingecko'
+import { prices, tokenMeta, type CgEnv, type ScanResult, type TokenMeta } from './coingecko'
 
 export interface WalletEnv extends CgEnv {
   RPC_URL?: string
@@ -16,6 +16,26 @@ const SKIP = new Set([
   'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
 ])
 const MAX_SCANS = 10
+
+type ParsedAccounts = { value: readonly { account: { data: unknown } }[] }
+
+/** Non-zero balances per mint across jsonParsed token-account lists (a mint can have several accounts). */
+export function sumBalances(
+  lists: readonly ParsedAccounts[],
+  { skip = [] as readonly string[] } = {},
+): Map<string, { raw: bigint; decimals: number }> {
+  const byMint = new Map<string, { raw: bigint; decimals: number }>()
+  for (const res of lists) {
+    for (const acc of res.value) {
+      const info = (acc.account.data as any)?.parsed?.info
+      const amt = info?.tokenAmount
+      if (!info?.mint || !amt || amt.amount === '0' || skip.includes(info.mint)) continue
+      const prev = byMint.get(info.mint)
+      byMint.set(info.mint, { raw: (prev?.raw ?? 0n) + BigInt(amt.amount), decimals: amt.decimals })
+    }
+  }
+  return byMint
+}
 
 export interface Holding {
   mint: string
@@ -59,16 +79,7 @@ export async function walletHealth(
     ),
   ])
 
-  const byMint = new Map<string, { raw: bigint; decimals: number }>()
-  for (const res of accounts) {
-    for (const acc of res.value) {
-      const info = (acc.account.data as any)?.parsed?.info
-      const amt = info?.tokenAmount
-      if (!info?.mint || !amt || amt.amount === '0') continue
-      const prev = byMint.get(info.mint)
-      byMint.set(info.mint, { raw: (prev?.raw ?? 0n) + BigInt(amt.amount), decimals: amt.decimals })
-    }
-  }
+  const byMint = sumBalances(accounts)
 
   const mints = [...byMint.keys()].filter((m) => !SKIP.has(m))
   const priced = await prices(env, [SOL_MINT, ...mints]).catch(() => ({}) as Awaited<ReturnType<typeof prices>>)
@@ -146,6 +157,83 @@ export async function tokenBalance(env: WalletEnv, owner: string, mint: string) 
     decimals = amt.decimals
   }
   return { rawAmount: raw.toString(), decimals, amount: Number(raw) / 10 ** decimals }
+}
+
+/** A balance the user can pay with, including native SOL (mint = wrapped SOL). */
+export interface SpendableToken {
+  mint: string
+  symbol: string | null
+  name: string | null
+  imageUrl: string | null
+  decimals: number
+  rawAmount: string
+  amount: number
+  priceUsd: number | null
+  valueUsd: number | null
+}
+
+const MAX_SPENDABLE = 50
+const MAX_UNPRICED = 20
+
+/**
+ * Every token a wallet can pay with, plus SOL, valued and sorted for the buy picker.
+ * No rug scans: this is cheap enough to call whenever the buy sheet opens.
+ */
+export async function spendableTokens(env: WalletEnv, owner: string): Promise<SpendableToken[]> {
+  const rpc = rpcFor(env)
+  const who = address(owner)
+  const [lamports, ...accounts] = await Promise.all([
+    rpc.getBalance(who).send(),
+    ...TOKEN_PROGRAMS.map((p) =>
+      rpc.getTokenAccountsByOwner(who, { programId: address(p) }, { encoding: 'jsonParsed' }).send(),
+    ),
+  ])
+
+  // Wrapped SOL is left out: native SOL (added below) is what Jupiter spends, and listing both shows SOL twice.
+  const byMint = sumBalances(accounts, { skip: [SOL_MINT] })
+
+  const mints = [...byMint.keys()]
+  const [priced, meta] = await Promise.all([
+    prices(env, [SOL_MINT, ...mints]).catch(() => ({}) as Awaited<ReturnType<typeof prices>>),
+    tokenMeta(env, mints).catch(() => ({}) as Record<string, TokenMeta>),
+  ])
+
+  const solAmount = Number(lamports.value) / 1e9
+  const solPrice = priced[SOL_MINT]?.priceUsd ?? null
+  const sol: SpendableToken = {
+    mint: SOL_MINT,
+    symbol: 'SOL',
+    name: 'Solana',
+    imageUrl: null,
+    decimals: 9,
+    rawAmount: String(lamports.value),
+    amount: solAmount,
+    priceUsd: solPrice,
+    valueUsd: solPrice != null ? solAmount * solPrice : null,
+  }
+
+  const tokens: SpendableToken[] = mints.map((mint) => {
+    const { raw, decimals } = byMint.get(mint)!
+    const amount = Number(raw) / 10 ** decimals
+    const priceUsd = priced[mint]?.priceUsd ?? null
+    const info = meta[mint]
+    return {
+      mint,
+      symbol: info?.symbol ?? null,
+      name: info?.name ?? null,
+      imageUrl: info?.imageUrl ?? null,
+      decimals,
+      rawAmount: raw.toString(),
+      amount,
+      priceUsd,
+      valueUsd: priceUsd != null ? amount * priceUsd : null,
+    }
+  })
+
+  // Real holdings first (biggest value), then a few unpriced ones so nothing is truly hidden.
+  const pricedTokens = tokens.filter((t) => (t.valueUsd ?? 0) >= 0.01).sort((a, b) => (b.valueUsd ?? 0) - (a.valueUsd ?? 0))
+  const unpriced = tokens.filter((t) => (t.valueUsd ?? 0) < 0.01).slice(0, MAX_UNPRICED)
+  return [sol, ...pricedTokens, ...unpriced].slice(0, MAX_SPENDABLE)
 }
 
 /** The wallet's .skr name: its primary one, else the first it owns, else null. */

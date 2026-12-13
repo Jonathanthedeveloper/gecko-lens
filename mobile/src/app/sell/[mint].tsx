@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons'
-import { useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import {
   Alert,
@@ -36,7 +35,6 @@ export default function SellScreen() {
   const { mint, symbol: symbolParam } = useLocalSearchParams<{ mint: string; symbol?: string }>()
   const symbol = symbolParam ?? 'token'
   const router = useRouter()
-  const qc = useQueryClient()
   const owner = useSeekerWallet().account?.address
   const accentForeground = useThemeColor('accent-foreground')
   const [pct, setPct] = useState<number | typeof CUSTOM>(100)
@@ -54,9 +52,6 @@ export default function SellScreen() {
   const settled = quotedRaw === raw
   const quote = useSellQuote(mint, quotedRaw)
   const { phase, buy: sell, busy, connected } = useBuy(quote.refetch)
-  useEffect(() => {
-    if (phase.kind === 'done') qc.invalidateQueries({ queryKey: ['wallet-health'] })
-  }, [phase.kind, qc])
   const header = <PageHeader back="close" title={`Sell ${symbol}`} subtitle="Get SOL back · best price via Jupiter" />
 
   if (phase.kind === 'done') {
@@ -192,9 +187,9 @@ export default function SellScreen() {
         {balance.isLoading ? (
           <Skeleton className="h-5 w-1/2 rounded-md" />
         ) : balance.error ? (
-          <Text className="text-sm text-danger">Couldn't read your balance: {(balance.error as Error).message}</Text>
+          <Text className="text-sm text-danger">Couldn’t read your balance: {(balance.error as Error).message}</Text>
         ) : empty ? (
-          <Text className="text-sm text-muted">This wallet doesn't hold any {symbol}.</Text>
+          <Text className="text-sm text-muted">This wallet doesn’t hold any {symbol}.</Text>
         ) : (
           <>
             <Row label="You sell" value={amount != null ? `${tokens(amount)} ${symbol}` : '—'} />
@@ -256,10 +251,8 @@ function Row({ label, value }: { label: string; value: string }) {
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value)
   useEffect(() => {
-    if (ms === 0) {
-      setV(value)
-      return
-    }
+    // With no delay the value is returned as-is below; nothing to schedule.
+    if (ms === 0) return
     const t = setTimeout(() => setV(value), ms)
     return () => clearTimeout(t)
   }, [value, ms])

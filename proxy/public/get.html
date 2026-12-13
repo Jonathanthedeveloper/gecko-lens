@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Get Gecko Lens</title><meta name="theme-color" content="#0c1410"><link rel="icon" type="image/png" href="/favicon.png">
+<link rel="stylesheet" href="/styles.css">
+<style>main{min-height:100svh;display:grid;place-content:center;text-align:center;gap:20px;padding:32px 24px}main img{margin:0 auto}main h1{font-size:40px}main p{color:var(--muted);max-width:34ch;margin:0 auto}.cta-row{justify-content:center;flex-direction:column;align-items:center}</style>
+</head><body><main>
+<img src="/img/mark.svg" alt="" width="72" height="72">
+<h1>Get Gecko Lens</h1>
+<p id="msg">Opening the Solana dApp Store…</p>
+<div class="cta-row">
+  <a class="btn btn-primary" href="solanadappstore://details?id=app.geckolens">Open in the dApp Store</a>
+  <a class="btn btn-ghost" href="https://r2.solanaappstore.com/a/7e2a3573570a6b3b91c71c3827576b58da609a0324f2648bcec77bb92bf71445.apk">Download the APK</a>
+  <a href="/" style="color:var(--muted);font-size:14px;margin-top:8px">What is Gecko Lens?</a>
+</div>
+</main>
+<script>
+if (/Android/i.test(navigator.userAgent)) location.href = 'solanadappstore://details?id=app.geckolens'
+else document.getElementById('msg').textContent = 'Gecko Lens runs on Android. Open this page on your Seeker or Android phone.'
+</script>
+</body></html>

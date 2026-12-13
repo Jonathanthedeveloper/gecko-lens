@@ -25,6 +25,16 @@
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
       "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "gecko-lens-api.gecko-lens-api.workers.dev", "pathPrefix": "/t/" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "package": "app.geckolens",
       "versionCode": 5
     },

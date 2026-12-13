@@ -15,7 +15,7 @@ Built for the Long Tail hackathon, Seeker Mobile Apps track (CoinGecko API × So
 1. In Telegram, X or your gallery tap **Share → Gecko Lens** on a post, link or screenshot.
 2. Gecko Lens finds the token address (on-device OCR for screenshots, link parsing, `$TICKER` search).
 3. You get **AVOID / CAUTION / LOOKS OK** with the reasons in plain English: mint and freeze authority, liquidity, pool age, holder concentration, the largest wallet, sell pressure, holder trend and trust score, plus a 24h chart.
-4. **Buy** in one tap: a Jupiter route signed in your own wallet via Mobile Wallet Adapter / Seeker Connect.
+4. **Buy** in one tap, paying with SOL or **any token your wallet holds**: a Jupiter route signed in your own wallet via Mobile Wallet Adapter / Seeker Connect.
 5. **Watch** tokens with live prices and get **price alerts** (background check about every 15 min). A **home-screen widget** shows your top 3 watched tokens with verdict and price; tap one to open it. **Sign in with Solana** to unlock Seeker Genesis Token and SKR perks.
 6. Light and dark theme, onboarding, settings for default buy size and slippage.
 
