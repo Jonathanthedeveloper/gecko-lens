@@ -3,6 +3,12 @@ main = "src/index.ts"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Landing page, /get and their images are static files in ./public, served before the Worker runs.
+# Anything that isn't a file (the API, /t/:mint share pages, /privacy, /terms) falls through to the Worker.
+[assets]
+directory = "./public"
+not_found_handling = "none"
+
 [vars]
 # "pro" uses https://pro-api.coingecko.com (Analyst key), "demo" uses https://api.coingecko.com (Demo key).
 COINGECKO_PLAN = "pro"
@@ -14,8 +20,18 @@ name = "RATE_LIMITER"
 namespace_id = "1001"
 simple = { limit = 60, period = 60 }
 
+# Optional anonymous scan counters (no wallet addresses or IPs). To turn on:
+#   npx wrangler d1 create gecko-lens        # copy the database_id it prints into the block below, then uncomment
+#   npx wrangler d1 migrations apply gecko-lens --remote
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "gecko-lens"
+# database_id = "<id from d1 create>"
+
 # Secrets (never in this file): set with `npx wrangler secret put <NAME>`, or locally in .dev.vars
 #   COINGECKO_API_KEY   CoinGecko Demo or Analyst key
 #   NONCE_SECRET        any long random string (signs sign-in nonces)
 #   JUPITER_API_KEY     optional, from developers.jup.ag/portal
 #   RPC_URL             optional mainnet RPC (defaults to the public endpoint)
+#   CLEANUP_TREASURY    optional wallet address that receives the wallet-cleanup fee (unset = cleanup is free)
+#   CLEANUP_FEE_BPS     optional fee in basis points of reclaimed SOL (default 1000 = 10%, capped at 2000)

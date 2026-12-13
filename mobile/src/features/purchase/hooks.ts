@@ -4,6 +4,7 @@ import { toUint8Array } from 'js-base64'
 import { useState } from 'react'
 import { useSeekerWallet } from '@/components/providers/seeker-wallet-provider'
 import { scanKey } from '@/features/token/hooks'
+import { refreshBalancesAfterTrade } from '@/features/wallet/hooks'
 import type { ScanResult } from '@/features/token/types'
 import { api } from '@/lib/api'
 import { SOL_MINT } from '@/lib/config'
@@ -11,7 +12,7 @@ import { walletErrorMessage } from '@/lib/wallet-errors'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { SwapQuote } from './types'
 
-export { parseTokenAmount, sellAmount } from './amounts'
+export { formatTokenAmount, parseTokenAmount, sellAmount, toRawAmount } from './amounts'
 
 export type BuyPhase =
   | { kind: 'idle' }
@@ -19,21 +20,24 @@ export type BuyPhase =
   | { kind: 'done'; signature: string }
   | { kind: 'error'; message: string }
 
-/** Jupiter quote for `sol` SOL → `mint`; no wallet needed. Refreshes every 15s while mounted. */
-export function usePurchaseQuote(mint: string, sol: number | null) {
+/**
+ * Jupiter quote for `rawAmount` of `inputMint` → `mint`; no wallet needed. Refreshes every 15s while mounted.
+ * `inputMint` is SOL or any token the wallet holds.
+ */
+export function usePurchaseQuote(inputMint: string, mint: string, rawAmount: string | null) {
   const slippageBps = usePreferencesStore((s) => s.slippageBps)
   return useQuery({
-    queryKey: ['quote', mint, sol, slippageBps],
+    queryKey: ['quote', inputMint, mint, rawAmount, slippageBps],
     queryFn: () =>
       api.swapQuote({
-        inputMint: SOL_MINT,
+        inputMint,
         outputMint: mint,
-        amount: String(Math.round((sol ?? 0) * 1e9)),
+        amount: rawAmount!,
         slippageBps: String(slippageBps),
       }),
     refetchInterval: 15_000,
     retry: false,
-    enabled: sol != null && sol > 0,
+    enabled: rawAmount != null && rawAmount !== '0',
   })
 }
 
@@ -53,6 +57,7 @@ export function useQuoteSummary(mint: string, q: SwapQuote | undefined) {
 /** Connect (if needed) → fresh quote → proxy builds the swap tx → wallet signs and sends via MWA. */
 export function useBuy(refetchQuote: () => Promise<{ data?: SwapQuote }>) {
   const wallet = useSeekerWallet()
+  const qc = useQueryClient()
   const [phase, setPhase] = useState<BuyPhase>({ kind: 'idle' })
 
   async function buy(current: SwapQuote) {
@@ -67,6 +72,7 @@ export function useBuy(refetchQuote: () => Promise<{ data?: SwapQuote }>) {
       if (usePreferencesStore.getState().haptics) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
       }
+      refreshBalancesAfterTrade(qc)
       setPhase({ kind: 'done', signature })
     } catch (e) {
       setPhase({ kind: 'error', message: walletErrorMessage(e) })

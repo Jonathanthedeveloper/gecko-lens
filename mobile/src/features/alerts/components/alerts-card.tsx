@@ -16,6 +16,11 @@ export function AlertsCard() {
   const thresholdPct = useAlertsStore((s) => s.thresholdPct)
   const setThresholdPct = useAlertsStore((s) => s.setThresholdPct)
   const lastRunAt = useAlertsStore((s) => s.lastRunAt)
+  const includeHoldings = useAlertsStore((s) => s.includeHoldings)
+  const setIncludeHoldings = useAlertsStore((s) => s.setIncludeHoldings)
+  const ownershipAlerts = useAlertsStore((s) => s.ownershipAlerts)
+  const setOwnershipAlerts = useAlertsStore((s) => s.setOwnershipAlerts)
+  const heldCount = useAlertsStore((s) => s.heldTokens.length)
   const priority = useHasPerk('priority-alerts')
   const [checking, setChecking] = useState(false)
   const accent = useThemeColor('accent')
@@ -53,7 +58,7 @@ export function AlertsCard() {
       <ControlField isSelected={enabled} onSelectedChange={toggle}>
         <View className="flex-1">
           <Label>Alerts</Label>
-          <Description>Price moves, liquidity pulls and verdict changes on your watchlist. Android checks about every 15 minutes.</Description>
+          <Description>Price moves, liquidity pulls, verdict changes and big holders selling. Android checks about every 15 minutes.</Description>
         </View>
         <ControlField.Indicator />
       </ControlField>
@@ -75,10 +80,33 @@ export function AlertsCard() {
               ))}
             </View>
           </View>
+          <Separator />
+          <ControlField isSelected={includeHoldings} onSelectedChange={setIncludeHoldings}>
+            <View className="flex-1">
+              <Label>Tokens I hold</Label>
+              <Description>
+                {heldCount
+                  ? `Also watch your ${heldCount} biggest holdings (worth $5+), not just your watchlist.`
+                  : 'Also watch your biggest holdings. Open Wallet health once so Gecko Lens knows what you hold.'}
+              </Description>
+            </View>
+            <ControlField.Indicator />
+          </ControlField>
+          <ControlField isSelected={ownershipAlerts} onSelectedChange={setOwnershipAlerts}>
+            <View className="flex-1">
+              <Label>Developer & whale sells</Label>
+              <Description>
+                Warn when the developer sells half their stake, the largest wallet drops 5+ points, or 15% of holders
+                leave.
+              </Description>
+            </View>
+            <ControlField.Indicator />
+          </ControlField>
+          <Separator />
           <Text className="text-xs leading-4 text-muted">
             {priority
-              ? 'Liquidity pulls and verdict changes are on. Priority alerts: as a Seeker Genesis holder, up to 10 tokens get re-checked each run.'
-              : 'You also hear when liquidity is pulled or a verdict changes (riskiest 3 tokens per run). Seeker Genesis holders get 10.'}
+              ? 'Priority alerts: as a Seeker Genesis holder, 10 tokens get a full re-check each run, rotating through your list.'
+              : 'Price and liquidity are checked for every token each run. Verdicts and ownership are re-checked for 3 tokens per run, rotating through your list. Seeker Genesis holders get 10.'}
           </Text>
           <View className="flex-row gap-2">
             <Button variant="secondary" size="sm" className="flex-1" isDisabled={checking} onPress={checkNow}>

@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router'
-import { Button, Card, Chip, ListGroup, Separator, Skeleton } from 'heroui-native'
+import { type Href, useRouter } from 'expo-router'
+import { Button, Card, ListGroup, Separator, Skeleton } from 'heroui-native'
 import { Fragment } from 'react'
 import { Text, View } from 'react-native'
 import { PageHeader } from '@/components/layout/page-header'
@@ -8,14 +8,21 @@ import { useSeekerWallet } from '@/components/providers/seeker-wallet-provider'
 import { Attribution } from '@/components/ui/attribution'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SectionTitle } from '@/components/ui/section-title'
+import { cleanupTotals, formatSol } from '@/features/cleanup/build'
+import { useCleanupPlan } from '@/features/cleanup/hooks'
+import { useVerdictFilter, VerdictFilter } from '@/features/token/components/verdict-filter'
 import { HoldingRow } from '@/features/wallet/components/holding-row'
 import { useWalletHealth } from '@/features/wallet/hooks'
+import type { Holding } from '@/features/wallet/types'
 import { money as usd } from '@/lib/format'
 
 export default function WalletHealthScreen() {
   const router = useRouter()
   const owner = useSeekerWallet().account?.address
   const { data, isLoading, error, refetch, isRefetching } = useWalletHealth(owner)
+  const filter = useVerdictFilter()
+  const cleanup = useCleanupPlan(owner).data
+  const cleanupTotal = cleanup && cleanup.accounts.length ? cleanupTotals(cleanup) : null
   const header = <PageHeader title="Wallet health" subtitle="Every token you hold, checked" back="back" />
 
   if (!owner) {
@@ -35,14 +42,16 @@ export default function WalletHealthScreen() {
     )
   }
 
+  const filtered =
+    filter.selected.size > 0 ? data?.holdings.filter((h) => h.verdict != null && filter.selected.has(h.verdict)) : null
   const risky = data?.holdings.filter((h) => h.verdict === 'avoid' || h.verdict === 'caution') ?? []
   const others = data?.holdings.filter((h) => !risky.includes(h)) ?? []
   // Unscanned holdings under $0.50 have no name to show; summarise them in one line instead.
-  const isDust = (h: (typeof others)[number]) => !h.verdict && (h.valueUsd ?? 0) < 0.5
+  const isDust = (h: Holding) => !h.verdict && (h.valueUsd ?? 0) < 0.5
   const rest = others.filter((h) => !isDust(h))
   const dust = others.filter(isDust)
   const dustUsd = dust.reduce((sum, h) => sum + (h.valueUsd ?? 0), 0)
-  const rows = (list: typeof rest) => (
+  const rows = (list: Holding[]) => (
     <ListGroup>
       {list.map((h, i) => (
         <Fragment key={h.mint}>
@@ -88,48 +97,76 @@ export default function WalletHealthScreen() {
                 {data.sol.amount.toFixed(3)} SOL ({usd(data.sol.valueUsd)}) plus tokens
               </Text>
             </View>
-            <View className="flex-row flex-wrap gap-2">
-              <Chip variant="soft" color="danger">
-                <Chip.Label>{data.counts.avoid} avoid</Chip.Label>
-              </Chip>
-              <Chip variant="soft" color="warning">
-                <Chip.Label>{data.counts.caution} caution</Chip.Label>
-              </Chip>
-              <Chip variant="soft" color="success">
-                <Chip.Label>{data.counts.ok} look OK</Chip.Label>
-              </Chip>
-            </View>
+            <VerdictFilter
+              counts={data.counts}
+              selected={filter.selected}
+              onToggle={filter.toggle}
+              onClear={filter.clear}
+            />
             {data.atRiskUsd > 0 ? (
               <Text className="text-sm leading-5 text-danger">{usd(data.atRiskUsd)} is in tokens with red flags.</Text>
             ) : null}
           </Card>
 
-          {risky.length ? (
+          {cleanupTotal ? (
+            <Button variant="secondary" onPress={() => router.push('/cleanup' as Href)}>
+              <Button.Label>
+                {`Get back ${formatSol(cleanupTotal.net)} SOL from ${cleanupTotal.accounts} empty account${cleanupTotal.accounts === 1 ? '' : 's'}`}
+              </Button.Label>
+            </Button>
+          ) : null}
+
+          {filtered ? (
+            filtered.length ? (
+              <>
+                <SectionTitle>Matching holdings</SectionTitle>
+                {rows(filtered)}
+                <Text className="px-1 text-center text-xs text-muted">
+                  Showing {filtered.length} of {data.holdings.length} checked holdings.
+                </Text>
+              </>
+            ) : (
+              <EmptyState
+                icon="funnel-outline"
+                title="Nothing matches"
+                description="None of your checked holdings match that filter."
+                action={
+                  <Button variant="secondary" onPress={filter.clear}>
+                    <Button.Label>Show all</Button.Label>
+                  </Button>
+                }
+              />
+            )
+          ) : (
             <>
-              <SectionTitle>Needs attention</SectionTitle>
-              {rows(risky)}
+              {risky.length ? (
+                <>
+                  <SectionTitle>Needs attention</SectionTitle>
+                  {rows(risky)}
+                </>
+              ) : null}
+              {rest.length ? (
+                <>
+                  <SectionTitle>Other holdings</SectionTitle>
+                  {rows(rest)}
+                </>
+              ) : null}
+              {!data.holdings.length ? (
+                <EmptyState icon="leaf-outline" title="No tokens yet" description="This wallet only holds SOL." />
+              ) : null}
+              {dust.length ? (
+                <Text className="px-1 text-xs leading-4 text-muted">
+                  {dust.length} dust token{dust.length > 1 ? 's' : ''} worth {usd(dustUsd)} in total not shown.
+                </Text>
+              ) : null}
+              {data.unpriced ? (
+                <Text className="px-1 text-xs leading-4 text-muted">
+                  {data.unpriced} more token{data.unpriced > 1 ? 's have' : ' has'} no market at all. These are often
+                  scam airdrops: don’t interact with them.
+                </Text>
+              ) : null}
             </>
-          ) : null}
-          {rest.length ? (
-            <>
-              <SectionTitle>Other holdings</SectionTitle>
-              {rows(rest)}
-            </>
-          ) : null}
-          {!data.holdings.length ? (
-            <EmptyState icon="leaf-outline" title="No tokens yet" description="This wallet only holds SOL." />
-          ) : null}
-          {dust.length ? (
-            <Text className="px-1 text-xs leading-4 text-muted">
-              {dust.length} dust token{dust.length > 1 ? 's' : ''} worth {usd(dustUsd)} in total not shown.
-            </Text>
-          ) : null}
-          {data.unpriced ? (
-            <Text className="px-1 text-xs leading-4 text-muted">
-              {data.unpriced} more token{data.unpriced > 1 ? 's have' : ' has'} no market at all. These are often scam
-              airdrops: don't interact with them.
-            </Text>
-          ) : null}
+          )}
         </>
       ) : null}
       <Attribution />

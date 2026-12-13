@@ -5,9 +5,9 @@ import { api } from '@/lib/api'
 import { useAlertsStore } from '@/stores/alerts'
 import { useSeekerStore } from '@/stores/seeker'
 import { useWatchlistStore } from '@/stores/watchlist'
-import { evaluateAlerts } from './logic'
+import { evaluateAlerts, pickRechecks } from './logic'
 import { showAlert } from './notifications'
-import type { PriceAlert } from './types'
+import type { PriceAlert, RiskSnapshot } from './types'
 import { refreshWidget } from '@/features/widget/refresh'
 
 export const ALERTS_TASK = 'gecko-lens-price-alerts'
@@ -16,7 +16,6 @@ const INTERVAL_MINUTES = 15
 /** Verdict re-checks per run: everyone gets a few, Seeker Genesis holders get more. */
 const VERDICT_RECHECKS = 3
 const PRIORITY_VERDICT_RECHECKS = 10
-const RISK = { avoid: 0, caution: 1, ok: 2 } as const
 
 /**
  * Checks watched tokens and fires local notifications. Prices and pool liquidity come from one
@@ -24,8 +23,12 @@ const RISK = { avoid: 0, caution: 1, ok: 2 } as const
  * the riskiest tokens first; Seeker Genesis holders ("priority-alerts" perk) get more re-checks.
  */
 export async function runAlertCheck({ notify = true } = {}): Promise<PriceAlert[]> {
-  const tokens = useWatchlistStore.getState().tokens
-  const { thresholdPct, baselines, setBaselines, setLastRunAt } = useAlertsStore.getState()
+  const watched = useWatchlistStore.getState().tokens
+  const { thresholdPct, baselines, setBaselines, setLastRunAt, includeHoldings, ownershipAlerts, heldTokens } =
+    useAlertsStore.getState()
+  // Watched tokens come first (they use the re-check budget first); holdings fill in after, without duplicates.
+  const seen = new Set(watched.map((t) => t.mint))
+  const tokens = [...watched, ...(includeHoldings ? heldTokens.filter((t) => !seen.has(t.mint)) : [])]
   if (!tokens.length) return []
 
   const prices = await api.prices(
@@ -33,14 +36,26 @@ export async function runAlertCheck({ notify = true } = {}): Promise<PriceAlert[
     { liquidity: true },
   )
   const priority = useSeekerStore.getState().status?.perks.includes('priority-alerts')
-  const recheck = [...tokens]
-    .sort((a, b) => RISK[a.verdict] - RISK[b.verdict])
-    .slice(0, priority ? PRIORITY_VERDICT_RECHECKS : VERDICT_RECHECKS)
+  const checkedAt = useAlertsStore.getState().checkedAt
+  const recheck = pickRechecks(tokens, checkedAt, priority ? PRIORITY_VERDICT_RECHECKS : VERDICT_RECHECKS)
   const verdicts: Record<string, Verdict> = {}
-  const scans = await Promise.allSettled(recheck.map((t) => api.scan(t.mint)))
-  for (const s of scans) if (s.status === 'fulfilled') verdicts[s.value.mint] = s.value.verdict
+  const risks: Record<string, RiskSnapshot> = {}
+  const scans = await Promise.allSettled(recheck.map((t) => api.scan(t.mint, { background: true })))
+  for (const s of scans) {
+    if (s.status !== 'fulfilled') continue
+    verdicts[s.value.mint] = s.value.verdict
+    if (ownershipAlerts && s.value.risk) risks[s.value.mint] = s.value.risk
+  }
 
-  const result = evaluateAlerts({ tokens, prices, baselines, thresholdPct, verdicts })
+  const now = Date.now()
+  const nextChecked: Record<string, number> = {}
+  for (const t of tokens) {
+    const at = verdicts[t.mint] ? now : checkedAt[t.mint]
+    if (at != null) nextChecked[t.mint] = at
+  }
+  useAlertsStore.getState().setCheckedAt(nextChecked)
+
+  const result = evaluateAlerts({ tokens, prices, baselines, thresholdPct, verdicts, risks })
   setBaselines(result.baselines)
   setLastRunAt(Date.now())
   if (notify) for (const a of result.alerts) await showAlert(a)

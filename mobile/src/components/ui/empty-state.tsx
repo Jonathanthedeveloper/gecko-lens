@@ -14,7 +14,7 @@ export function EmptyState({ icon, title, description, action }: EmptyStateProps
   const accent = useThemeColor('accent')
   return (
     <View className="items-center gap-3 px-6 py-12">
-      <View className="h-16 w-16 items-center justify-center rounded-full bg-accent/10">
+      <View className="size-16 items-center justify-center rounded-full bg-accent/10">
         <Ionicons name={icon} size={30} color={accent} />
       </View>
       <Text className="text-center font-display-semibold text-lg text-foreground">{title}</Text>

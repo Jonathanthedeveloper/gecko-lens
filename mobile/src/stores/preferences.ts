@@ -21,6 +21,9 @@ type PreferencesStore = {
   setClipboardDetect: (value: boolean) => void
   lastClipboardOffer: string | null
   setLastClipboardOffer: (value: string | null) => void
+  /** The home screen's "share a link to check it" tip has been dismissed. */
+  shareTipDismissed: boolean
+  setShareTipDismissed: (value: boolean) => void
 }
 
 export const usePreferencesStore = create<PreferencesStore>()(
@@ -40,6 +43,8 @@ export const usePreferencesStore = create<PreferencesStore>()(
       setClipboardDetect: (clipboardDetect) => set({ clipboardDetect }),
       lastClipboardOffer: null,
       setLastClipboardOffer: (lastClipboardOffer) => set({ lastClipboardOffer }),
+      shareTipDismissed: false,
+      setShareTipDismissed: (shareTipDismissed) => set({ shareTipDismissed }),
     }),
     {
       name: 'preferences',
@@ -53,6 +58,7 @@ export const usePreferencesStore = create<PreferencesStore>()(
         haptics,
         clipboardDetect,
         lastClipboardOffer,
+        shareTipDismissed,
       }) => ({
         appearance,
         hasOnboarded,
@@ -61,6 +67,7 @@ export const usePreferencesStore = create<PreferencesStore>()(
         haptics,
         clipboardDetect,
         lastClipboardOffer,
+        shareTipDismissed,
       }),
     },
   ),

@@ -1,32 +1,32 @@
 import { Ionicons } from '@expo/vector-icons'
-import { Surface, useThemeColor } from 'heroui-native'
+import { PressableFeedback, useThemeColor } from 'heroui-native'
 import { Text, View } from 'react-native'
+import { usePreferencesStore } from '@/stores/preferences'
 
-const STEPS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
-  { icon: 'chatbubbles-outline', text: 'See a call in Telegram or X' },
-  { icon: 'share-social-outline', text: 'Tap Share → Gecko Lens' },
-  { icon: 'shield-checkmark-outline', text: 'Get the verdict in seconds' },
-]
-
-/** The share sheet is the fastest path; explain it once on the home screen. */
+/** One dismissible line about the share sheet, the fastest way in. Gone for good once closed. */
 export function ShareTip() {
-  const accent = useThemeColor('accent')
+  const [accent, muted] = useThemeColor(['accent', 'muted'])
+  const dismissed = usePreferencesStore((s) => s.shareTipDismissed)
+  const dismiss = usePreferencesStore((s) => s.setShareTipDismissed)
+  if (dismissed) return null
   return (
-    <Surface variant="secondary" className="gap-3 rounded-3xl p-4">
-      <Text className="text-xs font-semibold uppercase tracking-[1.5px] text-muted">Fastest way</Text>
-      <View className="flex-row justify-between gap-2">
-        {STEPS.map((s, i) => (
-          <View key={s.text} className="flex-1 items-center gap-2">
-            <View className="h-11 w-11 items-center justify-center rounded-full bg-accent/15">
-              <Ionicons name={s.icon} size={20} color={accent} />
-            </View>
-            <Text className="text-center text-xs leading-4 text-foreground">
-              <Text className="font-semibold">{i + 1}. </Text>
-              {s.text}
-            </Text>
-          </View>
-        ))}
+    <View
+      className="flex-row items-center gap-3 rounded-2xl bg-accent/10"
+      style={{ paddingVertical: 10, paddingLeft: 16, paddingRight: 4 }}
+    >
+      <Ionicons name="share-social-outline" size={20} color={accent} />
+      <View className="flex-1">
+        <Text className="text-[14px] font-semibold text-foreground">Check from any app</Text>
+        <Text className="text-[13px] leading-4.5 text-muted">Share a token link → Gecko Lens</Text>
       </View>
-    </Surface>
+      <PressableFeedback
+        accessibilityRole="button"
+        accessibilityLabel="Dismiss tip"
+        onPress={() => dismiss(true)}
+        className="size-11 items-center justify-center"
+      >
+        <Ionicons name="close" size={18} color={muted} />
+      </PressableFeedback>
+    </View>
   )
 }

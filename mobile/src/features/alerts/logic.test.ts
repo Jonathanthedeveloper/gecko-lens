@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SavedToken } from '@/features/watchlist/types'
-import { evaluateAlerts } from './logic'
+import { evaluateAlerts, pickRechecks } from './logic'
 
 const token = (mint: string, verdict: SavedToken['verdict'] = 'ok'): SavedToken => ({
   mint,
@@ -123,5 +123,85 @@ describe('evaluateAlerts', () => {
     })
     expect(r.alerts).toEqual([])
     expect(r.baselines.a.liquidityUsd).toBe(100_000)
+  })
+
+  describe('ownership signals', () => {
+    const base = { priceUsd: 1, at: 0 }
+    const run = (prev: object, risk: object) =>
+      evaluateAlerts({
+        tokens: [token('a')],
+        prices: { a: { priceUsd: 1, change24hPct: 0 } },
+        baselines: { a: { ...base, ...prev } },
+        risks: { a: { devHoldingPct: null, largestHolderPct: null, holderCount: null, ...risk } },
+        thresholdPct: 50,
+        now: 7,
+      })
+
+    it('records ownership numbers on first sighting', () => {
+      const r = evaluateAlerts({
+        tokens: [token('a')],
+        prices: { a: { priceUsd: 1, change24hPct: 0 } },
+        baselines: {},
+        risks: { a: { devHoldingPct: 8, largestHolderPct: 12, holderCount: 900 } },
+        thresholdPct: 50,
+        now: 1,
+      })
+      expect(r.alerts).toEqual([])
+      expect(r.baselines.a).toMatchObject({ devHoldingPct: 8, largestHolderPct: 12, holderCount: 900 })
+    })
+
+    it('alerts when the developer sells half their stake, then resets', () => {
+      const r = run({ devHoldingPct: 8 }, { devHoldingPct: 3 })
+      expect(r.alerts.map((a) => a.kind)).toEqual(['developer'])
+      expect(r.baselines.a.devHoldingPct).toBe(3)
+      expect(run(r.baselines.a, { devHoldingPct: 3 }).alerts).toEqual([])
+    })
+
+    it('ignores small dev sells and tiny stakes', () => {
+      expect(run({ devHoldingPct: 8 }, { devHoldingPct: 6 }).alerts).toEqual([])
+      expect(run({ devHoldingPct: 0.8 }, { devHoldingPct: 0 }).alerts).toEqual([])
+    })
+
+    it('measures slow dev sells from the peak', () => {
+      const r1 = run({ devHoldingPct: 8 }, { devHoldingPct: 6 })
+      expect(r1.baselines.a.devHoldingPct).toBe(8)
+      expect(run(r1.baselines.a, { devHoldingPct: 3.9 }).alerts.map((a) => a.kind)).toEqual(['developer'])
+    })
+
+    it('alerts when the largest holder drops 5+ points', () => {
+      expect(run({ largestHolderPct: 14 }, { largestHolderPct: 8 }).alerts.map((a) => a.kind)).toEqual(['whale'])
+      expect(run({ largestHolderPct: 14 }, { largestHolderPct: 11 }).alerts).toEqual([])
+      expect(run({ largestHolderPct: 4 }, { largestHolderPct: 0 }).alerts).toEqual([])
+    })
+
+    it('alerts when 15%+ of holders leave a token with 50+ holders', () => {
+      expect(run({ holderCount: 1000 }, { holderCount: 800 }).alerts.map((a) => a.kind)).toEqual(['holders'])
+      expect(run({ holderCount: 1000 }, { holderCount: 900 }).alerts).toEqual([])
+      expect(run({ holderCount: 40 }, { holderCount: 10 }).alerts).toEqual([])
+    })
+
+    it('does nothing for a token with no fresh scan', () => {
+      const r = evaluateAlerts({
+        tokens: [token('a')],
+        prices: { a: { priceUsd: 1, change24hPct: 0 } },
+        baselines: { a: { ...base, devHoldingPct: 8 } },
+        thresholdPct: 50,
+      })
+      expect(r.alerts).toEqual([])
+      expect(r.baselines.a.devHoldingPct).toBe(8)
+    })
+  })
+})
+
+describe('pickRechecks', () => {
+  const t = (mint: string, verdict: SavedToken['verdict']) => ({ mint, verdict })
+  it('rotates through everything instead of re-checking the same risky tokens', () => {
+    const tokens = [t('risky', 'avoid'), t('fine', 'ok'), t('meh', 'caution')]
+    expect(pickRechecks(tokens, { risky: 100, meh: 100 }, 1).map((x) => x.mint)).toEqual(['fine'])
+  })
+
+  it('puts the riskiest first when nothing has been checked yet', () => {
+    const tokens = [t('fine', 'ok'), t('risky', 'avoid'), t('meh', 'caution')]
+    expect(pickRechecks(tokens, {}, 2).map((x) => x.mint)).toEqual(['risky', 'meh'])
   })
 })

@@ -25,6 +25,8 @@ export interface ScanResult {
   holderCount: number | null
   poolAgeHours: number | null
   topPool: { address: string; name: string; dex: string } | null
+  /** Ownership numbers that alerts compare between checks (null = not reported). */
+  risk?: { devHoldingPct: number | null; largestHolderPct: number | null; holderCount: number | null }
   verdict: Verdict
   score: number
   reasons: Reason[]

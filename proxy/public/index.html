@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gecko Lens · Is it a rug? Know before you ape.</title>
+<meta name="description" content="Share any Solana token link, screenshot or address to Gecko Lens and get a plain-language rug verdict in seconds. Built for Solana Seeker, on CoinGecko on-chain data.">
+<meta name="theme-color" content="#0c1410">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Gecko Lens · Is it a rug?">
+<meta property="og:description" content="A plain-language rug verdict for any Solana token, in seconds. Built for Solana Seeker.">
+<meta property="og:image" content="/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="preload" href="/fonts/SpaceGrotesk_700Bold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+<script>
+  // Hide the elements the motion script reveals, before first paint. If the script never runs, show everything after 2.5s.
+  document.documentElement.classList.add('js')
+  setTimeout(function () { if (!window.__glReady) document.documentElement.classList.add('no-motion') }, 2500)
+</script>
+<script src="/vendor/motion.js" defer></script>
+</head>
+<body>
+
+<header class="nav" id="top">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="Gecko Lens home">
+      <img src="/img/mark.svg" alt="" width="32" height="32">
+      <span>Gecko Lens</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#checks">What it checks</a>
+      <a href="#features">Features</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn btn-small" href="#get" data-install>Get the app</a>
+  </div>
+  <div class="progress" aria-hidden="true"></div>
+</header>
+
+<main>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <h1><span class="line reveal">Is it a rug?</span> <span class="line lime reveal">Know before you ape.</span></h1>
+        <p class="lede reveal">See a token shilled in Telegram or X? Share it to Gecko Lens and get a plain-language verdict in seconds: liquidity, whales, mint authority, dev selling. No charts to decode.</p>
+        <div class="cta-row reveal">
+          <a class="btn btn-primary" href="#get" data-install>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Get it on the dApp Store
+          </a>
+          <a class="btn btn-ghost" href="https://youtu.be/nNE1q-NhUUc" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+            Watch the 2-min demo
+          </a>
+        </div>
+        <ul class="assure reveal">
+          <li>Free</li><li>No account</li><li>Your keys stay in your wallet</li>
+        </ul>
+      </div>
+
+      <div class="hero-art" aria-label="Gecko Lens showing a token verdict">
+        <div class="phone phone-back reveal" data-depth="90"><img src="/img/verdict-caution.webp" alt="A Caution verdict with a score of 40, two red flags and three good signs" width="360" height="808"></div>
+        <div class="phone phone-front reveal" data-depth="30"><img src="/img/verdict-ok.webp" alt="A Looks OK verdict for Bonk with a score of 80" width="360" height="808"></div>
+        <div class="float-wrap f1 reveal" data-depth="-70"><div class="float"><span class="ic bad">✕</span> Top 10 wallets hold 94%</div></div>
+        <div class="float-wrap f2 reveal" data-depth="-110"><div class="float"><span class="ic good">✓</span> Tokens can’t be frozen</div></div>
+        <div class="float-wrap f3 reveal" data-depth="-40"><div class="float"><span class="ic warn">!</span> Dev sold 62% of their bag</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Data strip -->
+  <section class="strip" aria-label="Built on">
+    <div class="wrap strip-inner">
+      <span>On-chain data by <b>GeckoTerminal</b></span>
+      <span>Powered by <b>CoinGecko API</b></span>
+      <span>Swaps via <b>Jupiter</b></span>
+      <span>Signs with <b>Mobile Wallet Adapter</b></span>
+    </div>
+  </section>
+
+  <!-- Statement: words light up as it scrolls past -->
+  <section class="manifesto" aria-label="Why Gecko Lens">
+    <div class="wrap">
+      <p class="scrub">Most rugs give themselves away on-chain long before the chart dies. <span class="lime">Gecko Lens reads the signs</span> so you don’t have to.</p>
+    </div>
+  </section>
+
+  <!-- How it works: a pinned phone whose screen follows the story as you scroll -->
+  <section class="story" id="how" aria-label="How it works">
+    <div class="story-pin">
+      <div class="wrap story-grid">
+        <div class="story-copy">
+          <h2 class="story-h">From shill to verdict.</h2>
+          <div class="beats">
+            <article class="beat is-on" data-beat="0">
+              <span class="num">1</span>
+              <h3>Spot a call</h3>
+              <p>A token gets shilled in a group chat, on X, or in a screenshot. Everyone’s aping. Is it real?</p>
+            </article>
+            <article class="beat" data-beat="1">
+              <span class="num">2</span>
+              <h3>Share it to Gecko Lens</h3>
+              <p>Tap Share and pick Gecko Lens. Links, contract addresses, tickers and screenshots all work.</p>
+            </article>
+            <article class="beat" data-beat="2">
+              <span class="num">3</span>
+              <h3>It reads the chain</h3>
+              <p>Pools, holders, mint and freeze authority, dev wallet, sell pressure: checked on CoinGecko’s on-chain data in seconds.</p>
+            </article>
+            <article class="beat" data-beat="3">
+              <span class="num">4</span>
+              <h3>Get a straight answer</h3>
+              <p>Avoid, Caution or Looks OK, with every reason in plain words. This one’s a rug waiting to happen.</p>
+            </article>
+          </div>
+          <ol class="story-dots" aria-hidden="true"><li class="is-on"></li><li></li><li></li><li></li></ol>
+        </div>
+
+        <div class="story-phone phone" aria-hidden="true">
+          <div class="screen">
+            <!-- 1. Group chat -->
+            <div class="scr scr-chat is-on" data-screen="0">
+              <div class="sb"><span>9:41</span><span>●●●</span></div>
+              <div class="chat-head"><span class="grp">🐸</span><div><b>alpha_calls</b><small>12,408 members</small></div></div>
+              <div class="msgs">
+                <div class="msg"><b class="u1">kenji</b>gm degens ☕</div>
+                <div class="msg"><b class="u2">0xwhale</b>new one just launched, dev is based</div>
+                <div class="msg hot"><b class="u3">moon_caller</b>$MOONDOG about to send 100x 🚀🚀<span class="ca">CA: 7xKX…pump</span></div>
+                <div class="msg"><b class="u1">kenji</b>aped 5 SOL already lfg</div>
+                <div class="msg"><b class="u4">sol_sara</b>is it safe??</div>
+              </div>
+              <div class="chat-input">Message</div>
+            </div>
+            <!-- 2. Share sheet -->
+            <div class="scr scr-share" data-screen="1">
+              <div class="dim"></div>
+              <div class="sheet">
+                <i class="grab"></i>
+                <p class="sheet-link">t.me/alpha_calls/48213</p>
+                <p class="sheet-title">Share to</p>
+                <div class="apps">
+                  <span><i class="ap a1"></i>Messages</span>
+                  <span><i class="ap a2"></i>Notes</span>
+                  <span class="pick"><i class="ap gl"><img src="/img/mark.svg" alt=""></i>Gecko Lens</span>
+                  <span><i class="ap a3"></i>Drive</span>
+                </div>
+              </div>
+            </div>
+            <!-- 3. Scanning -->
+            <div class="scr scr-scan" data-screen="2">
+              <div class="scan-mark"><span class="pulse"></span><img src="/img/mark.svg" alt=""></div>
+              <p class="scan-title">Checking $MOONDOG</p>
+              <ul class="checks">
+                <li><i></i>Liquidity</li>
+                <li><i></i>Top holders</li>
+                <li><i></i>Mint authority</li>
+                <li><i></i>Developer wallet</li>
+                <li><i></i>Sell pressure</li>
+              </ul>
+            </div>
+            <!-- 4. Verdict -->
+            <div class="scr scr-verdict" data-screen="3">
+              <div class="sb"><span>9:41</span><span>●●●</span></div>
+              <div class="v-top"><span class="tok-av">MD</span><div><b>$MOONDOG</b><small>7xKX…pump</small></div></div>
+              <div class="v-card">
+                <div><small>VERDICT</small><strong>Avoid</strong><p>Serious red flags. Most people should stay away.</p></div>
+                <div class="v-ring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" class="track"/><circle cx="32" cy="32" r="27" class="arc"/></svg><b>12</b></div>
+              </div>
+              <p class="v-sec">RED FLAGS · 3</p>
+              <ul class="v-list">
+                <li><span class="ic bad">✕</span>Liquidity is only $1.1k</li>
+                <li><span class="ic bad">✕</span>Top 10 wallets hold 91%</li>
+                <li><span class="ic bad">✕</span>Developer sold 80%</li>
+                <li><span class="ic warn">!</span>Pool opened 40 min ago</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive verdict -->
+  <section class="section" id="checks">
+    <div class="wrap checks-grid">
+      <div>
+        <h2 class="reveal">Eight warning signs, one straight answer.</h2>
+        <p class="lede reveal">Gecko Lens reads the token’s pools, holders and contract on-chain and weighs the signals rug pulls have in common. Tap a verdict to see what it looks like.</p>
+        <div class="seg reveal" role="tablist" aria-label="Example verdicts">
+          <button role="tab" aria-selected="false" data-v="avoid">Avoid</button>
+          <button role="tab" aria-selected="true" data-v="caution">Caution</button>
+          <button role="tab" aria-selected="false" data-v="ok">Looks OK</button>
+        </div>
+        <ul class="signals reveal">
+          <li><b>Liquidity</b> How much money backs the price, and whether it can be pulled.</li>
+          <li><b>Holder concentration</b> Whether a few wallets can dump on everyone else.</li>
+          <li><b>Mint authority</b> Whether new supply can still be printed.</li>
+          <li><b>Freeze authority</b> Whether your tokens could be frozen.</li>
+          <li><b>Pool age</b> Brand-new pools are where most rugs happen.</li>
+          <li><b>Sell pressure</b> Sellers outweighing buyers, right now.</li>
+          <li><b>Developer selling</b> The creator’s wallet emptying out.</li>
+          <li><b>Trust score</b> GeckoTerminal’s overall pool score.</li>
+        </ul>
+      </div>
+
+      <div class="demo reveal" aria-live="polite">
+        <div class="vcard" data-tone="caution">
+          <div class="vcard-head">
+            <div class="token"><span class="tok-av">MD</span><div><strong id="d-name">$MOONDOG</strong><small>Example token</small></div></div>
+          </div>
+          <div class="vcard-main">
+            <div>
+              <p class="vlabel">Verdict</p>
+              <p class="vword" id="d-word">Caution</p>
+              <p class="vline" id="d-line">Some warning signs. Only risk what you can lose.</p>
+            </div>
+            <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="track"/><circle cx="60" cy="60" r="50" class="arc" id="d-arc"/></svg><div class="ring-num"><b id="d-score">40</b><small>score</small></div></div>
+          </div>
+          <ul class="vlist" id="d-list"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="section" id="features">
+    <div class="wrap">
+      <h2 class="reveal">Watch it, buy it, or walk away.</h2>
+      <div class="bento">
+        <article class="card c-radar reveal">
+          <h3>New-launch radar</h3>
+          <p>The newest Solana pools, each checked the moment it appears.</p>
+          <ul class="radar">
+            <li><span class="av r1"></span><b>$SPARK</b><em class="tag ok">Looks OK · 74</em><time>1m</time></li>
+            <li><span class="av r2"></span><b>$WAGMI2</b><em class="tag warn">Caution · 41</em><time>2m</time></li>
+            <li><span class="av r3"></span><b>$FREEAIRDROP</b><em class="tag bad">Avoid · 9</em><time>3m</time></li>
+          </ul>
+        </article>
+        <article class="card c-alert reveal">
+          <h3>Alerts that matter</h3>
+          <p>Liquidity pulled, the dev selling, a whale dumping or a verdict changing, on tokens you watch or hold.</p>
+          <div class="notif">
+            <img src="/img/mark.svg" alt="">
+            <div><b>$MOONDOG · developer sold</b><span>The creator’s wallet dropped from 18% to 2% of supply.</span></div>
+          </div>
+        </article>
+        <article class="card c-health reveal">
+          <h3>Wallet health</h3>
+          <p>See which of your holdings carry red flags, and sell back to SOL in a tap.</p>
+          <div class="health">
+            <div><small>At risk</small><b class="bad-t">$212.40</b></div>
+            <div class="bar"><span style="width:18%" class="b-bad"></span><span style="width:27%" class="b-warn"></span><span style="width:55%" class="b-ok"></span></div>
+            <div class="legend"><span><i class="b-bad"></i>2 Avoid</span><span><i class="b-warn"></i>3 Caution</span><span><i class="b-ok"></i>6 Looks OK</span></div>
+          </div>
+        </article>
+        <article class="card c-clean reveal">
+          <h3>Get your rent back</h3>
+          <p>Close the empty token accounts dead memecoins leave behind and reclaim the SOL locked in them.</p>
+          <div class="reclaim"><span>+0.124</span> SOL</div>
+        </article>
+        <article class="card c-buy reveal">
+          <h3>Buy in one tap</h3>
+          <p>Best price via Jupiter, paid in SOL or any token you hold, signed in your own wallet. Gecko Lens never touches your funds.</p>
+          <div class="buyrow"><span class="chip">0.05 SOL</span><span class="arrow">→</span><span class="chip">1.2M BONK</span></div>
+        </article>
+        <article class="card c-seeker reveal">
+          <div>
+            <h3>Made for Seeker</h3>
+            <p>Seed Vault signing, .skr names, and perks for Genesis Token and SKR holders. Works with Phantom, Solflare and Jupiter wallets too.</p>
+          </div>
+          <ul class="perks">
+            <li><span class="ic good">✓</span>Seed Vault</li>
+            <li><span class="ic good">✓</span>.skr names</li>
+            <li><span class="pk">∞</span>Genesis Token: unlimited watchlist</li>
+            <li><span class="pk">25</span>SKR holders: 25 slots</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Screens -->
+  <section class="section screens">
+    <div class="wrap">
+      <h2 class="reveal">Clear enough to read in a hurry.</h2>
+    </div>
+    <div class="gallery" tabindex="0" aria-label="App screenshots">
+      <figure class="phone reveal"><img src="/img/home.webp" alt="Home screen with a search field and recent checks" width="360" height="808" loading="lazy"><figcaption>Paste, share or screenshot</figcaption></figure>
+      <figure class="phone reveal"><img src="/img/verdict-ok.webp" alt="A Looks OK verdict with reasons" width="360" height="808" loading="lazy"><figcaption>Every reason in plain words</figcaption></figure>
+      <figure class="phone reveal"><img src="/img/verdict-caution.webp" alt="A Caution verdict with red flags listed" width="360" height="808" loading="lazy"><figcaption>Red flags first</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- Trust -->
+  <section class="section">
+    <div class="wrap trust">
+      <div class="reveal"><h3>Your keys, your wallet</h3><p>Every purchase is signed in your own wallet through Mobile Wallet Adapter. Gecko Lens never holds funds or keys.</p></div>
+      <div class="reveal"><h3>No account, no tracking</h3><p>No sign-up, no ads, no analytics SDKs. Your watchlist lives on your phone.</p></div>
+      <div class="reveal"><h3>Honest about limits</h3><p>Signals are automated and can be wrong. A verdict is a second opinion, not financial advice.</p></div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" id="faq">
+    <div class="wrap faq">
+      <div>
+        <h2 class="reveal">Questions</h2>
+      </div>
+      <div class="faq-list reveal">
+        <details><summary>Is Gecko Lens free?</summary><p>Yes. Checking tokens, the radar, the watchlist and alerts are free. Seeker Genesis Token and SKR holders get extra watchlist slots.</p></details>
+        <details><summary>Which phones does it run on?</summary><p>Android. It’s built for the Solana Seeker and available on the Solana dApp Store; any Android phone can install the APK. There’s no iPhone version.</p></details>
+        <details><summary>How is the verdict decided?</summary><p>Gecko Lens pulls the token’s pools, holders and contract details from CoinGecko’s on-chain data, scores each warning sign, and turns the result into Avoid, Caution or Looks OK with the reasons listed.</p></details>
+        <details><summary>Can a “Looks OK” token still go to zero?</summary><p>Yes. The verdict spots the common signs of a rug pull; it can’t predict the market or a team’s intentions. Only risk what you can afford to lose.</p></details>
+        <details><summary>Does Gecko Lens hold my funds?</summary><p>Never. Swaps are built by Jupiter and signed and sent by your own wallet. Gecko Lens can’t move anything without your approval.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Get it -->
+  <section class="section" id="get">
+    <div class="wrap">
+      <div class="get reveal">
+        <div class="get-copy">
+          <h2>Check your next token<br>before you ape.</h2>
+          <p>Free on the Solana dApp Store. Open this page on your Seeker, or scan the code with it.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#get" data-install>Get it on the dApp Store</a>
+            <a class="btn btn-ghost" href="https://r2.solanaappstore.com/a/7e2a3573570a6b3b91c71c3827576b58da609a0324f2648bcec77bb92bf71445.apk" rel="noopener">Download the APK</a>
+          </div>
+          <p class="fine">The APK is the signed release hosted by the Solana dApp Store (33 MB).</p>
+        </div>
+        <div class="qr">
+          <img src="/img/qr.svg" alt="QR code that opens Gecko Lens in the Solana dApp Store" width="168" height="168">
+          <span>Scan with your Seeker</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-inner">
+    <a class="brand" href="#top"><img src="/img/mark.svg" alt="" width="28" height="28"><span>Gecko Lens</span></a>
+    <nav aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:hello@jonathanamobi.com">Contact</a></nav>
+    <p>On-chain data by <a href="https://www.geckoterminal.com" rel="noopener">GeckoTerminal</a> · Powered by <a href="https://www.coingecko.com/en/api" rel="noopener">CoinGecko API</a>. Not financial advice.</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" hidden>
+  <span>No dApp Store on this phone?</span>
+  <a href="https://r2.solanaappstore.com/a/7e2a3573570a6b3b91c71c3827576b58da609a0324f2648bcec77bb92bf71445.apk">Download the APK</a>
+</div>
+
+<script src="/app.js" defer></script>
+<script src="/buttons.js" defer></script>
+</body>
+</html>

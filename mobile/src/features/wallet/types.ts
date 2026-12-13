@@ -32,3 +32,16 @@ export interface TokenBalance {
   decimals: number
   amount: number
 }
+
+/** A balance the user can pay with, from GET /v1/wallet/:owner/tokens (includes SOL first). */
+export interface SpendableToken {
+  mint: string
+  symbol: string | null
+  name: string | null
+  imageUrl: string | null
+  decimals: number
+  rawAmount: string
+  amount: number
+  priceUsd: number | null
+  valueUsd: number | null
+}

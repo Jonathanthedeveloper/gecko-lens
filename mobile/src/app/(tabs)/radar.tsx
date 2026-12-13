@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router'
-import { Button, Chip, ListGroup, Separator, Skeleton, Spinner, useThemeColor } from 'heroui-native'
+import { Button, ListGroup, Separator, Skeleton, Spinner, useThemeColor } from 'heroui-native'
 import { Fragment } from 'react'
 import { Text, View } from 'react-native'
 import { PageHeader } from '@/components/layout/page-header'
@@ -9,11 +9,14 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { SectionTitle } from '@/components/ui/section-title'
 import { RadarRow } from '@/features/radar/components/radar-row'
 import { useRadar } from '@/features/radar/hooks'
+import { useVerdictFilter, VerdictFilter } from '@/features/token/components/verdict-filter'
 
 export default function RadarScreen() {
   const router = useRouter()
   const { items, counts, isLoading, error, refetch, isRefetching, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useRadar()
+  const { selected, toggle, clear } = useVerdictFilter()
+  const shown = selected.size ? items.filter((item) => selected.has(item.verdict)) : items
   const accent = useThemeColor('accent')
   const loadMore = () => {
     if (hasNextPage && !isFetchingNextPage && !error) fetchNextPage()
@@ -26,19 +29,7 @@ export default function RadarScreen() {
       onEndReached={loadMore}
       header={<PageHeader large title="New launches" subtitle="Newest Solana pools, checked as they appear" />}
     >
-      {items.length ? (
-        <View className="flex-row gap-2">
-          <Chip variant="soft" color="danger">
-            <Chip.Label>{counts.avoid} avoid</Chip.Label>
-          </Chip>
-          <Chip variant="soft" color="warning">
-            <Chip.Label>{counts.caution} caution</Chip.Label>
-          </Chip>
-          <Chip variant="soft" color="success">
-            <Chip.Label>{counts.ok} look OK</Chip.Label>
-          </Chip>
-        </View>
-      ) : null}
+      {items.length ? <VerdictFilter counts={counts} selected={selected} onToggle={toggle} onClear={clear} /> : null}
 
       {isLoading ? (
         <ListGroup>
@@ -67,33 +58,51 @@ export default function RadarScreen() {
           }
         />
       ) : items.length ? (
-        <>
-          <SectionTitle>Just launched</SectionTitle>
-          <ListGroup>
-            {items.map((item, i) => (
-              <Fragment key={item.mint}>
-                {i ? <Separator className="mx-4" /> : null}
-                <RadarRow item={item} onPress={() => router.push(`/token/${item.mint}`)} />
-              </Fragment>
-            ))}
-          </ListGroup>
-          {isFetchingNextPage ? (
-            <View className="items-center py-2">
-              <Spinner size="sm" color={accent} />
-            </View>
-          ) : error ? (
-            <Button variant="ghost" onPress={() => fetchNextPage()}>
-              <Button.Label>Couldn't load more. Try again</Button.Label>
-            </Button>
-          ) : hasNextPage ? null : (
-            <Text className="px-1 text-center text-xs text-muted">
-              That's every new pool CoinGecko lists right now.
+        shown.length ? (
+          <>
+            <SectionTitle>{selected.size ? 'Matching launches' : 'Just launched'}</SectionTitle>
+            <ListGroup>
+              {shown.map((item, i) => (
+                <Fragment key={item.mint}>
+                  {i ? <Separator className="mx-4" /> : null}
+                  <RadarRow item={item} onPress={() => router.push(`/token/${item.mint}`)} />
+                </Fragment>
+              ))}
+            </ListGroup>
+            {isFetchingNextPage ? (
+              <View className="items-center py-2">
+                <Spinner size="sm" color={accent} />
+              </View>
+            ) : error ? (
+              <Button variant="ghost" onPress={() => fetchNextPage()}>
+                <Button.Label>Couldn’t load more. Try again</Button.Label>
+              </Button>
+            ) : hasNextPage ? null : (
+              <Text className="px-1 text-center text-xs text-muted">
+                That’s every new pool CoinGecko lists right now.
+              </Text>
+            )}
+            {selected.size ? (
+              <Text className="px-1 text-center text-xs text-muted">
+                Showing {shown.length} of {items.length} launches loaded so far.
+              </Text>
+            ) : null}
+            <Text className="px-1 text-xs leading-4 text-muted">
+              Most brand-new tokens fail. A verdict here is a first look at thin data, not a green light.
             </Text>
-          )}
-          <Text className="px-1 text-xs leading-4 text-muted">
-            Most brand-new tokens fail. A verdict here is a first look at thin data, not a green light.
-          </Text>
-        </>
+          </>
+        ) : (
+          <EmptyState
+            icon="funnel-outline"
+            title="Nothing matches"
+            description="No launches loaded so far match that filter. Pull to refresh or show everything."
+            action={
+              <Button variant="secondary" onPress={clear}>
+                <Button.Label>Show all</Button.Label>
+              </Button>
+            }
+          />
+        )
       ) : (
         <EmptyState icon="radio-outline" title="Quiet right now" description="No new pools in the last few minutes." />
       )}

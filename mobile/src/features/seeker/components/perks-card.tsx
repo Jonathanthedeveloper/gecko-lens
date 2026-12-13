@@ -1,20 +1,20 @@
 import { Ionicons } from '@expo/vector-icons'
-import { Button, Card, Chip, Separator, Spinner, useThemeColor } from 'heroui-native'
+import { Button, Chip, Separator, Spinner, Surface, useThemeColor } from 'heroui-native'
 import { useNotify } from '@/hooks/notify'
 import { Text, View } from 'react-native'
 import { useSeekerWallet } from '@/components/providers/seeker-wallet-provider'
 import { walletErrorMessage } from '@/lib/wallet-errors'
 import { useSeekerStore } from '@/stores/seeker'
-import { IS_SEEKER_DEVICE, useSeekerVerify, verifyMessage, watchSlots } from '../hooks'
+import { IS_SEEKER_DEVICE, useSeekerVerify, verifyMessage } from '../hooks'
 
 const PERKS: { icon: keyof typeof Ionicons.glyphMap; title: string; detail: string; perk: string }[] = [
   {
     icon: 'ribbon',
     title: 'Seeker Genesis Token',
-    detail: 'Unlimited watchlist + priority alerts',
+    detail: 'Unlimited slots + priority alerts',
     perk: 'genesis-badge',
   },
-  { icon: 'diamond', title: 'Hold any SKR', detail: '25 watchlist slots + SKR badge', perk: 'skr-badge' },
+  { icon: 'diamond', title: 'Hold any SKR', detail: '25 slots + SKR badge', perk: 'skr-badge' },
 ]
 
 export function PerksCard() {
@@ -23,12 +23,26 @@ export function PerksCard() {
   const verify = useSeekerVerify()
   const toast = useNotify()
   const [accent, accentForeground, success, muted] = useThemeColor(['accent', 'accent-foreground', 'success', 'muted'])
-  const slots = watchSlots(status)
+
+  const state: Record<string, string> = {
+    'genesis-badge': status?.genesis.holds
+      ? `Genesis #${status.genesis.memberNumber}`
+      : status
+        ? 'Locked'
+        : 'Not checked',
+    'skr-badge': status
+      ? status.skr.balance
+        ? `${status.skr.balance.toLocaleString('en-US')} SKR`
+        : 'Locked'
+      : 'Not checked',
+  }
 
   return (
-    <Card className="gap-4">
+    <Surface variant="default" className="gap-4 rounded-3xl p-4">
       <View className="flex-row items-center justify-between">
-        <Text className="font-display-semibold text-lg text-foreground">Seeker perks</Text>
+        <View>
+          <Text className="font-display-semibold text-lg text-foreground">Seeker perks</Text>
+        </View>
         {IS_SEEKER_DEVICE ? (
           <Chip size="sm" variant="soft" color="accent">
             <Chip.Label>Seeker device</Chip.Label>
@@ -36,52 +50,32 @@ export function PerksCard() {
         ) : null}
       </View>
 
-      <View className="flex-row flex-wrap gap-2">
-        <Chip
-          variant={status?.genesis.holds ? 'primary' : 'secondary'}
-          color={status?.genesis.holds ? 'success' : 'default'}
-        >
-          <Chip.Label>
-            {status?.genesis.holds
-              ? `Genesis #${status.genesis.memberNumber}`
-              : status
-                ? 'No Genesis Token'
-                : 'Genesis not checked'}
-          </Chip.Label>
-        </Chip>
-        <Chip
-          variant={status?.skr.balance ? 'primary' : 'secondary'}
-          color={status?.skr.balance ? 'success' : 'default'}
-        >
-          <Chip.Label>{status ? `${status.skr.balance.toLocaleString('en-US')} SKR` : 'SKR not checked'}</Chip.Label>
-        </Chip>
-        <Chip variant="secondary">
-          <Chip.Label>{slots === Infinity ? 'Unlimited' : slots} watch slots</Chip.Label>
-        </Chip>
-      </View>
-
       <Separator />
       {PERKS.map((p) => {
         const unlocked = !!status?.perks.includes(p.perk)
         return (
           <View key={p.perk} className="flex-row items-center gap-3">
-            <View className="h-10 w-10 items-center justify-center rounded-full bg-accent/10">
+            <View className="size-10 items-center justify-center rounded-full bg-accent/10">
               <Ionicons name={p.icon} size={18} color={accent} />
             </View>
             <View className="flex-1">
               <Text className="text-[15px] font-semibold text-foreground">{p.title}</Text>
               <Text className="text-xs text-muted">{p.detail}</Text>
             </View>
-            <Ionicons
-              name={unlocked ? 'checkmark-circle' : 'lock-closed'}
-              size={20}
-              color={unlocked ? success : muted}
-            />
+            <View
+              className={unlocked ? 'rounded-full bg-success/15' : 'rounded-full bg-surface-secondary'}
+              style={{ paddingHorizontal: 10, paddingVertical: 4 }}
+            >
+              <Text className="text-xs font-semibold" style={{ color: unlocked ? success : muted }}>
+                {state[p.perk]}
+              </Text>
+            </View>
           </View>
         )
       })}
 
       <Button
+        variant={status ? 'secondary' : 'primary'}
         isDisabled={!wallet.account || verify.isPending}
         onPress={() =>
           verify.mutate(undefined, {
@@ -97,17 +91,17 @@ export function PerksCard() {
         }
       >
         {verify.isPending ? (
-          <Spinner size="sm" color={accentForeground} />
+          <Spinner size="sm" color={status ? accent : accentForeground} />
         ) : (
-          <Ionicons name="shield-checkmark" size={18} color={accentForeground} />
+          <Ionicons name="shield-checkmark" size={18} color={status ? accent : accentForeground} />
         )}
-        <Button.Label>{status ? 'Check again' : 'Sign in with Solana to verify'}</Button.Label>
+        <Button.Label>{status ? 'Check again' : 'Verify with Solana sign-in'}</Button.Label>
       </Button>
       <Text className="text-center text-xs leading-4 text-muted">
         {wallet.account
-          ? 'You sign a message (no fee) and we check mainnet. Nothing leaves your wallet.'
+          ? 'You sign a message (no fee) and we check mainnet.'
           : 'Connect a wallet first to verify your perks.'}
       </Text>
-    </Card>
+    </Surface>
   )
 }

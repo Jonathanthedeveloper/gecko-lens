@@ -2,14 +2,19 @@
 import { CgError, prices, resolveCandidates, scanToken, type CgEnv } from './coingecko'
 import { buildSwap, quote, type JupEnv } from './jupiter'
 import { createNonce, seekerStatus, verifySignIn, type SeekerEnv } from './seeker'
-import { html, LANDING_HTML, PRIVACY_HTML, TERMS_HTML } from './legal'
+import { html, PRIVACY_HTML, TERMS_HTML } from './legal'
 import { newLaunchRadar, RADAR_MAX_PAGE } from './radar'
-import { skrName, tokenBalance, walletHealth } from './wallet'
+import { skrName, spendableTokens, tokenBalance, walletHealth } from './wallet'
 import { X_STATUS_URL, xPostText } from './x'
 import type { QuoteResponse } from '@jup-ag/api'
 import { ASSET_LINKS, FAVICON_PNG } from './well-known'
+import { sharePageHtml } from './share'
+import { cleanupPlan, type CleanupEnv } from './cleanup'
+import { countScan, type ScanCountDb } from './stats'
 
-interface Env extends CgEnv, SeekerEnv, JupEnv {
+interface Env extends CgEnv, SeekerEnv, JupEnv, CleanupEnv {
+  /** Optional D1 database for anonymous scan counters (see migrations/). Without it counting is skipped. */
+  DB?: ScanCountDb
   RATE_LIMITER?: { limit(opts: { key: string }): Promise<{ success: boolean }> }
 }
 
@@ -49,11 +54,10 @@ const json = (data: unknown, status = 200) =>
 const fail = (status: number, error: string) => json({ error }, status)
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
     const url = new URL(req.url)
     const path = url.pathname
 
-    if (path === '/') return html(LANDING_HTML)
     if (path === '/.well-known/assetlinks.json') return json(ASSET_LINKS)
     if (path === '/favicon.png') return new Response(FAVICON_PNG, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } })
     if (path === '/health') return json({ ok: true, plan: env.COINGECKO_PLAN ?? 'demo' })
@@ -76,7 +80,19 @@ export default {
       if (m && req.method === 'GET') {
         const mint = m[1]
         if (!BASE58.test(mint)) return fail(400, 'That is not a Solana address.')
+        // Background alert re-checks pass ?bg=1 so they don't inflate the counters.
+        if (!url.searchParams.has('bg')) countScan(env.DB, mint, ctx)
         return json(await scanCached(mint, 30_000))
+      }
+
+      // GET /t/:mint → public verdict page for shared links (link preview + "open in app")
+      m = path.match(/^\/t\/([^/]+)$/)
+      if (m && req.method === 'GET') {
+        const mint = m[1]
+        if (!BASE58.test(mint)) return html('<p>That is not a Solana address.</p>', 400)
+        countScan(env.DB, mint, ctx)
+        const scan = await scanCached(mint, 120_000)
+        return html(sharePageHtml(scan, url.origin), 200, 'public, max-age=60')
       }
 
       // POST /v1/resolve { addresses?: string[], query?: string } → token candidates
@@ -117,7 +133,9 @@ export default {
       if (m && req.method === 'GET') {
         if (!BASE58.test(m[1])) return fail(400, 'Bad address')
         const owner = m[1]
-        return json(await cached(`health:${owner}`, 30_000, () => walletHealth(env, owner, scanCached)))
+        // ?fresh=1 right after a trade, so the app doesn't show the balance from before it
+        const maxAge = url.searchParams.get('fresh') ? 0 : 30_000
+        return json(await cached(`health:${owner}`, 30_000, () => walletHealth(env, owner, scanCached), maxAge))
       }
 
       // GET /v1/wallet/:owner/balance/:mint → raw token balance, for selling
@@ -125,6 +143,24 @@ export default {
       if (m && req.method === 'GET') {
         if (!BASE58.test(m[1]) || !BASE58.test(m[2])) return fail(400, 'Bad address')
         return json(await tokenBalance(env, m[1], m[2]))
+      }
+
+      // GET /v1/wallet/:owner/tokens → tokens the wallet can pay with (incl. SOL), for buying with any token
+      m = path.match(/^\/v1\/wallet\/([^/]+)\/tokens$/)
+      if (m && req.method === 'GET') {
+        if (!BASE58.test(m[1])) return fail(400, 'Bad address')
+        const owner = m[1]
+        const maxAge = url.searchParams.get('fresh') ? 0 : 30_000
+        return json({ tokens: await cached(`spend:${owner}`, 30_000, () => spendableTokens(env, owner), maxAge) })
+      }
+
+      // GET /v1/wallet/:owner/cleanup → empty token accounts that can be closed to get their rent back
+      m = path.match(/^\/v1\/wallet\/([^/]+)\/cleanup$/)
+      if (m && req.method === 'GET') {
+        if (!BASE58.test(m[1])) return fail(400, 'Bad address')
+        const owner = m[1]
+        const maxAge = url.searchParams.get('fresh') ? 0 : 30_000
+        return json(await cached(`cleanup:${owner}`, 30_000, () => cleanupPlan(env, owner), maxAge))
       }
 
       // GET /v1/skr/:owner → { domain } (null when the wallet has no .skr name)
@@ -139,14 +175,15 @@ export default {
       if (path === '/v1/swap/quote' && req.method === 'GET') {
         const p = url.searchParams
         for (const k of ['inputMint', 'outputMint']) if (!BASE58.test(p.get(k) ?? '')) return fail(400, `Bad ${k}`)
-        if (!/^\d+$/.test(p.get('amount') ?? '')) return fail(400, 'Bad amount')
+        const amount = (p.get('amount') ?? '').replace(/^0+(?=\d)/, '')
+        if (!/^[1-9]\d{0,29}$/.test(amount)) return fail(400, 'Bad amount')
         const slippage = Number(p.get('slippageBps') ?? 100)
         return json(
           await jupiterCall(() =>
             quote(env, {
               inputMint: p.get('inputMint')!,
               outputMint: p.get('outputMint')!,
-              amount: Number(p.get('amount')),
+              amount,
               slippageBps: Number.isFinite(slippage) ? Math.min(Math.max(slippage, 10), 1000) : 100,
             }),
           ),
